@@ -26,7 +26,15 @@
                 <strong>@Model.Cuentas.Count</strong>
                 @(Model.Cuentas.Count == 1 ? "cuenta registrada" : "cuentas registradas")
             </span>
-
+            @if (Model.Cuentas.Count > 0)
+{
+    <input type="search"
+           id="buscar-usuario"
+           class="usuarios_busqueda"
+           aria-label="Buscar por nombre de usuario"
+           placeholder="Buscar por usuario…"
+           autocomplete="off" />
+}
             @if (esPreview)
             {
                 <small>Vista previa con cuentas ficticias</small>
@@ -61,7 +69,7 @@
                             var esOtroAdmin = cuenta.Rol == RolesUsuario.Administrador
                                 && !esMiCuenta;
 
-                            <tr>
+                           <tr data-usuario="@cuenta.NombreUsuario">
                                 <td>
                                     @cuenta.NombreUsuario
                                     @if (esMiCuenta)
@@ -115,9 +123,40 @@
                                 </td>
                             </tr>
                         }
+                        <tr id="usuarios-sin-coincidencias" hidden>
+    <td colspan="3">No se encontraron usuarios con ese nombre.</td>
+</tr>
                     </tbody>
                 </table>
             </div>
         }
     </section>
 </section>
+@section Scripts {
+    <script>
+        const buscador = document.getElementById("buscar-usuario");
+
+        if (buscador) {
+            const filas = document.querySelectorAll(".usuarios_tabla tr[data-usuario]");
+            const sinCoincidencias = document.getElementById("usuarios-sin-coincidencias");
+
+            function filtrarUsuarios() {
+                const texto = buscador.value.trim().toLocaleLowerCase("es");
+                let visibles = 0;
+
+                for (const fila of filas) {
+                    const nombre = fila.dataset.usuario.toLocaleLowerCase("es");
+                    const coincide = nombre.includes(texto);
+
+                    fila.hidden = !coincide;
+                    if (coincide) visibles++;
+                }
+
+                sinCoincidencias.hidden = visibles > 0;
+            }
+
+            buscador.addEventListener("input", filtrarUsuarios);
+            filtrarUsuarios();
+        }
+    </script>
+}
