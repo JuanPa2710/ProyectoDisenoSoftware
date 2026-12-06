@@ -2,6 +2,7 @@
 
 @{
     ViewData["Title"] = "Administración de usuarios";
+    var esPreview = ViewData["EsPreview"] is true; //Eliminar luego
 
     var roles = new[]
     {
@@ -12,6 +13,11 @@
 }
 
 <h1>Administración de usuarios</h1>
+
+@if (esPreview)//Eliminar luego
+{
+    <p>Vista previa con cuentas ficticias. Podés probar los desplegables.</p>
+}
 
 @if (TempData["MensajeUsuarios"] is string mensaje)
 {
@@ -80,7 +86,7 @@ else
                                 }
                             </select>
 
-                            <button type="submit">Guardar</button>
+                           <button type="submit" disabled="@esPreview">Guardar</button>
 
                             @if (esMiCuenta)
                             {
