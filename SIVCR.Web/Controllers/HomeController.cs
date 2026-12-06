@@ -198,6 +198,7 @@ public sealed class HomeController : Controller
             if (!string.IsNullOrWhiteSpace(ruta))
                 filtroDistritos.Add(fb.Eq("ubicacion.ruta", ruta));
             var distritos = string.IsNullOrWhiteSpace(canton)
+                && string.IsNullOrWhiteSpace(ruta)
                 ? Array.Empty<string>()
                 : await ObtenerTextosAsync(
                     coleccion,

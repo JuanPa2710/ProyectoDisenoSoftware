@@ -19,9 +19,9 @@
 .hotspots-results-header h2{margin:0;font-size:17px;line-height:23px}
 .hotspots-results-header p{margin:3px 0 0;color:var(--sivcr-text-muted);font-size:12px}
 .hotspots-results-header>span{color:var(--sivcr-text-muted);font-size:12px;white-space:nowrap}
-.hotspots-table-wrap{overflow:auto}
+.hotspots-table-wrap{max-height:640px;overflow:auto}
 .hotspots-table{width:100%;min-width:850px;border-collapse:collapse;font-size:12px}
-.hotspots-table th{padding:10px 8px;border-bottom:1px solid var(--sivcr-input-border);color:var(--sivcr-text-muted);font-size:11px;font-weight:600;text-align:left;white-space:nowrap}
+.hotspots-table th{position:sticky;top:0;z-index:1;padding:10px 8px;border-bottom:1px solid var(--sivcr-input-border);background:var(--sivcr-surface);color:var(--sivcr-text-muted);font-size:11px;font-weight:600;text-align:left;white-space:nowrap}
 .hotspots-table td{padding:10px 8px;border-bottom:1px solid #383838;color:var(--sivcr-text-soft);vertical-align:middle}
 .hotspots-table tbody tr:hover{background:#303030}
 .hotspots-number{font-weight:600;text-align:right}

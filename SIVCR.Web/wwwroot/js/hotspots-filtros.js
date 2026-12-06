@@ -10,6 +10,7 @@
     const url = form.dataset.geographyUrl;
     let request = null;
     let sequence = 0;
+    let catalogoGeograficoCargado = false;
 
     const reemplazar = (select, placeholder, opciones, conservar = true) => {
         const valor = conservar ? select.value || select.dataset.current : "";
@@ -42,11 +43,17 @@
             if (actual !== sequence) return;
 
             if (origen === "ruta") {
-                reemplazar(provincia, "Todas", datos.provincias);
+                // No reemplazar el catálogo completo de provincias al consultar una ruta.
+                // Si la ruta pertenece a una sola provincia, la seleccionamos automáticamente.
+                if (provincia.options.length <= 1)
+                    reemplazar(provincia, "Todas", datos.provincias, false);
+                if (datos.provincias?.length === 1 && provincia.options.namedItem(datos.provincias[0]))
+                    provincia.value = datos.provincias[0];
                 reemplazar(canton, "Todos", datos.cantones);
                 reemplazar(distrito, "Todos", datos.distritos);
             } else {
-                reemplazar(provincia, "Todas", datos.provincias);
+                if (!catalogoGeograficoCargado)
+                    reemplazar(provincia, "Todas", datos.provincias);
                 reemplazar(ruta, "Todas", datos.rutas);
                 if (provincia.value) reemplazar(canton, "Todos", datos.cantones);
                 else reemplazar(canton, "Todos", [], false);
@@ -58,6 +65,7 @@
             canton.disabled = !provincia.value;
             distrito.disabled = !canton.value;
             ruta.disabled = false;
+            catalogoGeograficoCargado = true;
         } catch (error) {
             if (error.name !== "AbortError" && actual === sequence)
                 form.dataset.geographyError = error.message;
@@ -82,9 +90,6 @@
             cargar("ubicacion");
             return;
         }
-        provincia.value = "";
-        canton.value = "";
-        distrito.value = "";
         cargar("ruta");
     });
 
