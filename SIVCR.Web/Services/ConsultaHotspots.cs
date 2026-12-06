@@ -80,7 +80,7 @@ public sealed class ConsultaHotspots {
                 Provincia = grupo.Key.Provincia,
                 Canton = grupo.Key.Canton,
                 Distrito = grupo.Key.Distrito,
-                SiniestrosUnicos = grupo
+                Cantidad = grupo
                     .Select(siniestro => siniestro.Id)
                     .Distinct(StringComparer.Ordinal)
                     .Count()

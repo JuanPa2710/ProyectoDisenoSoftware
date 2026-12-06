@@ -6,5 +6,5 @@ public sealed class SiniestroHotspotsAgrupado {
     public string? Provincia { get; init; }
     public string? Canton { get; init; }
     public string? Distrito { get; init; }
-    public int SiniestrosUnicos { get; init; }
+    public int Cantidad { get; init; }
 }

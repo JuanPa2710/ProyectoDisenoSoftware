@@ -42,8 +42,8 @@ public sealed class HotSpotsController : Controller {
                     .Distinct(StringComparer.Ordinal)
                     .Count(),
                 cantidadAgrupaciones = agrupaciones.Count,
-                siniestrosUnicosAgrupados = agrupaciones.Sum(
-                    agrupacion => agrupacion.SiniestrosUnicos),
+                cantidadTotal = agrupaciones.Sum(
+                    agrupacion => agrupacion.Cantidad),
                 agrupaciones,
                 muestra = siniestros.Take(5)
             });
