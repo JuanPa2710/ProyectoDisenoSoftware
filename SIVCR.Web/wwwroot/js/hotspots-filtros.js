@@ -13,7 +13,9 @@
     let catalogoGeograficoCargado = false;
 
     const reemplazar = (select, placeholder, opciones, conservar = true) => {
-        const valor = conservar ? select.value || select.dataset.current : "";
+        // El valor de data-current solo se aplica durante la carga inicial.
+        // Después, un valor vacío significa que el usuario eligió "Todos".
+        const valor = conservar ? select.value : "";
         select.replaceChildren(new Option(placeholder, ""));
         for (const opcion of opciones ?? []) select.add(new Option(opcion, opcion));
         select.value = opciones?.includes(valor) ? valor : "";
@@ -34,6 +36,17 @@
 
         for (const combo of [provincia, canton, distrito, ruta]) combo.disabled = true;
         try {
+            if (!catalogoGeograficoCargado) {
+                const catalogoRespuesta = await fetch(url, {
+                    signal: request.signal,
+                    headers: { Accept: "application/json" }
+                });
+                if (!catalogoRespuesta.ok) throw new Error("No fue posible cargar las provincias.");
+                const catalogo = await catalogoRespuesta.json();
+                if (actual !== sequence) return;
+                reemplazar(provincia, "Todas", catalogo.provincias);
+                catalogoGeograficoCargado = true;
+            }
             const respuesta = await fetch(`${url}?${parametros}`, {
                 signal: request.signal,
                 headers: { Accept: "application/json" }
@@ -45,15 +58,12 @@
             if (origen === "ruta") {
                 // No reemplazar el catálogo completo de provincias al consultar una ruta.
                 // Si la ruta pertenece a una sola provincia, la seleccionamos automáticamente.
-                if (provincia.options.length <= 1)
-                    reemplazar(provincia, "Todas", datos.provincias, false);
-                if (datos.provincias?.length === 1 && provincia.options.namedItem(datos.provincias[0]))
+                if (datos.provincias?.length === 1 &&
+                    Array.from(provincia.options).some(opcion => opcion.value === datos.provincias[0]))
                     provincia.value = datos.provincias[0];
                 reemplazar(canton, "Todos", datos.cantones);
                 reemplazar(distrito, "Todos", datos.distritos);
             } else {
-                if (!catalogoGeograficoCargado)
-                    reemplazar(provincia, "Todas", datos.provincias);
                 reemplazar(ruta, "Todas", datos.rutas);
                 if (provincia.value) reemplazar(canton, "Todos", datos.cantones);
                 else reemplazar(canton, "Todos", [], false);
@@ -65,7 +75,6 @@
             canton.disabled = !provincia.value;
             distrito.disabled = !canton.value;
             ruta.disabled = false;
-            catalogoGeograficoCargado = true;
         } catch (error) {
             if (error.name !== "AbortError" && actual === sequence)
                 form.dataset.geographyError = error.message;
@@ -94,6 +103,10 @@
     });
 
     form.addEventListener("submit", () => {
+        // Los campos dependientes pueden estar deshabilitados visualmente, pero
+        // sus valores seleccionados deben viajar al servidor al recalcular.
+        for (const combo of [provincia, canton, distrito, ruta])
+            combo.disabled = false;
         form.setAttribute("aria-busy", "true");
         if (carga) carga.hidden = false;
         document.body.classList.add("dashboard-is-loading");
