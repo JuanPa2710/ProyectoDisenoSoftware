@@ -4,8 +4,9 @@
 .hotspots-heading h1{margin:0;font-size:24px;line-height:34px}
 .hotspots-subtitle{margin:3px 0 0;color:var(--sivcr-text-muted);font-size:13px}
 .hotspots-filters{padding:16px}
-.hotspots-filter-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}
+.hotspots-filter-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}
 .hotspots-filter-grid label{display:flex;min-width:0;flex-direction:column;gap:5px;color:var(--sivcr-text-soft);font-size:12px;font-weight:600}
+.hotspots-filter-grid label[hidden]{display:none}
 .hotspots-filter-grid input,.hotspots-filter-grid select{width:100%;height:36px;box-sizing:border-box;padding:0 8px;border:1px solid var(--sivcr-input-border);border-radius:4px;background:var(--sivcr-surface);color:#fff;font:400 13px/18px "Open Sans",Arial,sans-serif}
 .hotspots-filter-grid input::placeholder{color:var(--sivcr-text-muted)}
 .hotspots-filter-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:14px;padding-top:14px;border-top:1px solid var(--sivcr-border)}
@@ -24,6 +25,7 @@
 .hotspots-table th{position:sticky;top:0;z-index:1;padding:10px 8px;border-bottom:1px solid var(--sivcr-input-border);background:var(--sivcr-surface);color:var(--sivcr-text-muted);font-size:11px;font-weight:600;text-align:left;white-space:nowrap}
 .hotspots-table td{padding:10px 8px;border-bottom:1px solid #383838;color:var(--sivcr-text-soft);vertical-align:middle}
 .hotspots-table tbody tr:hover{background:#303030}
+.hotspots-table .hotspots-count{text-align:center}
 .hotspots-number{font-weight:600;text-align:right}
 .hotspots-badge{display:inline-flex;padding:4px 8px;border-radius:12px;font-size:11px;font-weight:600;white-space:nowrap}
 .hotspots-badge--hot{background:#5a2929;color:#ffb4b4}

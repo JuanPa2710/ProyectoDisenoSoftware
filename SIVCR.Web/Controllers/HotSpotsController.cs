@@ -27,8 +27,25 @@ public sealed class HotSpotsController : Controller {
                 cancellationToken);
             var agrupaciones = _consulta.AgruparPorDistritoYPeriodo(siniestros);
             anios = (await _consulta.ObtenerAniosAsync(cancellationToken)).ToArray();
-            var clasificador = new EstrategiaUmbralFijo(filtros.Umbral);
-            var resultados = _consulta.Clasificar(agrupaciones, clasificador);
+            IClasificadorHotspot clasificador = filtros.Estrategia switch
+            {
+                "UmbralFijo" => new EstrategiaUmbralFijo(filtros.Umbral),
+                "Percentil" => new EstrategiaPercentil(
+                    agrupaciones,
+                    filtros.Percentil),
+                _ => throw new ArgumentException(
+                    "La estrategia debe ser UmbralFijo o Percentil.")
+            };
+            var contexto = new ContextoClasificadorHotspot(clasificador);
+            var resultados = contexto.Clasificar(agrupaciones)
+                .OrderByDescending(resultado => resultado.EsPuntoCaliente)
+                .ThenByDescending(resultado => resultado.Cantidad)
+                .ThenBy(resultado => resultado.Provincia, StringComparer.Ordinal)
+                .ThenBy(resultado => resultado.Canton, StringComparer.Ordinal)
+                .ThenBy(resultado => resultado.Distrito, StringComparer.Ordinal)
+                .ThenBy(resultado => resultado.Anio)
+                .ThenBy(resultado => resultado.Mes)
+                .ToArray();
             return View(new HotspotsViewModel
             {
                 Filtros = filtros,

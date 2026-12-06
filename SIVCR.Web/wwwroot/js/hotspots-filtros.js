@@ -7,10 +7,29 @@
     const canton = form.elements.namedItem("Canton");
     const distrito = form.elements.namedItem("Distrito");
     const ruta = form.elements.namedItem("Ruta");
+    const estrategia = form.elements.namedItem("Estrategia");
+    const camposEstrategia = form.querySelectorAll("[data-strategy-field]");
+    const descripcionEstrategia = document.getElementById("hotspots-strategy-description");
     const url = form.dataset.geographyUrl;
     let request = null;
     let sequence = 0;
     let catalogoGeograficoCargado = false;
+
+    const actualizarCamposEstrategia = () => {
+        for (const campo of camposEstrategia) {
+            const activo = campo.dataset.strategyField === estrategia.value;
+            const entrada = campo.querySelector("input");
+            campo.hidden = !activo;
+            entrada.disabled = !activo;
+            entrada.required = activo;
+        }
+
+        if (descripcionEstrategia) {
+            descripcionEstrategia.textContent = estrategia.value === "Percentil"
+                ? descripcionEstrategia.dataset.percentileDescription
+                : descripcionEstrategia.dataset.thresholdDescription;
+        }
+    };
 
     const reemplazar = (select, placeholder, opciones, conservar = true) => {
         // El valor de data-current solo se aplica durante la carga inicial.
@@ -93,6 +112,7 @@
     });
 
     distrito.addEventListener("change", () => cargar("ubicacion"));
+    estrategia.addEventListener("change", actualizarCamposEstrategia);
 
     ruta.addEventListener("change", () => {
         if (!ruta.value) {
@@ -117,5 +137,6 @@
         if (valor) combo.add(new Option(valor, valor));
         combo.value = valor || "";
     }
+    actualizarCamposEstrategia();
     cargar(ruta.dataset.current ? "ruta" : "ubicacion");
 })();

@@ -1,7 +1,6 @@
 using MongoDB.Bson;
 using MongoDB.Driver;
 using SIVCR.Web.Models;
-using SIVCR.Web.Services.Hotspots;
 
 namespace SIVCR.Web.Services;
 
@@ -27,12 +26,10 @@ public sealed class ConsultaHotspots {
 
     private readonly MongoClient? _mongoClient;
     private readonly IConfiguration _configuracion;
-    private readonly ILogger<ConsultaHotspots> _logger;
 
-    public ConsultaHotspots( IConfiguration configuracion, ILogger<ConsultaHotspots> logger,
+    public ConsultaHotspots( IConfiguration configuracion,
                              MongoClient? mongoClient = null) {
         _configuracion = configuracion;
-        _logger = logger;
         _mongoClient = mongoClient;
     }
 
@@ -45,19 +42,7 @@ public sealed class ConsultaHotspots {
         ValidarFiltros(filtros);
 
         var filtroMongo = CrearFiltro(filtros);
-        var descripcionFiltros = string.Join(
-            ", ",
-            new[]
-            {
-                $"año={filtros.Anio}",
-                filtros.Mes.HasValue ? $"mes={filtros.Mes}" : null,
-                ValorFiltro("provincia", filtros.Provincia),
-                ValorFiltro("cantón", filtros.Canton),
-                ValorFiltro("distrito", filtros.Distrito),
-                ValorFiltro("ruta", filtros.Ruta)
-            }.Where(valor => valor is not null));
-
-        return await ConsultarAsync(filtroMongo, descripcionFiltros, cancellationToken);
+        return await ConsultarAsync(filtroMongo, cancellationToken);
     }
 
     public IReadOnlyList<SiniestroHotspotsAgrupado> AgruparPorDistritoYPeriodo(
@@ -94,34 +79,6 @@ public sealed class ConsultaHotspots {
             .ToArray();
     }
 
-    public IReadOnlyList<SiniestroHotspotsAgrupado> Clasificar(
-        IEnumerable<SiniestroHotspotsAgrupado> agrupaciones,
-        IClasificadorHotspot clasificador)
-    {
-        ArgumentNullException.ThrowIfNull(agrupaciones);
-        ArgumentNullException.ThrowIfNull(clasificador);
-
-        return agrupaciones
-            .Select(agrupacion =>
-            {
-                var resultado = clasificador.Clasificar(agrupacion);
-                return new SiniestroHotspotsAgrupado
-                {
-                    Anio = agrupacion.Anio,
-                    Mes = agrupacion.Mes,
-                    Provincia = agrupacion.Provincia,
-                    Canton = agrupacion.Canton,
-                    Distrito = agrupacion.Distrito,
-                    Cantidad = agrupacion.Cantidad,
-                    EsPuntoCaliente = resultado.EsPuntoCaliente,
-                    Clasificacion = resultado.Clasificacion,
-                    Regla = resultado.Regla,
-                    Umbral = resultado.Umbral
-                };
-            })
-            .ToArray();
-    }
-
     public async Task<IReadOnlyList<int>> ObtenerAniosAsync(
         CancellationToken cancellationToken = default)
     {
@@ -145,7 +102,6 @@ public sealed class ConsultaHotspots {
 
     private async Task<IReadOnlyList<SiniestroHotspots>> ConsultarAsync(
         FilterDefinition<BsonDocument> filtroMongo,
-        string descripcionFiltros,
         CancellationToken cancellationToken
         ) {
             
@@ -164,12 +120,6 @@ public sealed class ConsultaHotspots {
                 "Falta configurar la base de datos o colección de siniestros.");
         }
 
-        _logger.LogInformation(
-            "Iniciando consulta de siniestros en {BaseDatos}.{Coleccion}; filtros: {Filtros}.",
-            nombreBase,
-            nombreColeccion,
-            descripcionFiltros);
-
         var coleccion = _mongoClient
             .GetDatabase(nombreBase)
             .GetCollection<BsonDocument>(nombreColeccion);
@@ -180,27 +130,6 @@ public sealed class ConsultaHotspots {
             .ToListAsync(cancellationToken);
 
         var siniestros = documentos.Select(MapearSiniestro).ToArray();
-        var identificadoresUnicos = siniestros
-            .Select(siniestro => siniestro.Id)
-            .Distinct(StringComparer.Ordinal)
-            .Count();
-
-        _logger.LogInformation(
-            "Consulta completada. Documentos recuperados: {Cantidad}; identificadores únicos: {IdentificadoresUnicos}.",
-            siniestros.Length,
-            identificadoresUnicos);
-
-        foreach (var siniestro in siniestros.Take(5)) {
-            _logger.LogInformation(
-                "Muestra: id={Id}, fecha={Anio}-{Mes}, provincia={Provincia}, ruta={Ruta}, km={Kilometro}.",
-                siniestro.Id,
-                siniestro.Anio,
-                siniestro.Mes,
-                siniestro.Provincia,
-                siniestro.Ruta,
-                siniestro.Kilometro);
-        }
-
         return siniestros;
     }
 
@@ -256,6 +185,19 @@ public sealed class ConsultaHotspots {
 
     private static void ValidarFiltros(FiltroHotspots filtros)
     {
+        if (filtros.Estrategia is not ("UmbralFijo" or "Percentil")) {
+            throw new ArgumentException(
+                "La estrategia debe ser UmbralFijo o Percentil.",
+                nameof(filtros));
+        }
+
+        if (filtros.Estrategia == "Percentil"
+            && filtros.Percentil is < 0 or > 100) {
+            throw new ArgumentException(
+                "El percentil debe estar entre 0 y 100.",
+                nameof(filtros));
+        }
+
         if (!filtros.Anio.HasValue
             || filtros.Anio.Value < 1
             || filtros.Anio.Value > DateTime.UtcNow.Year
@@ -309,11 +251,6 @@ public sealed class ConsultaHotspots {
             }
         }
     }
-
-    private static string? ValorFiltro(string nombre, string? valor) =>
-        string.IsNullOrWhiteSpace(valor)
-            ? null
-            : $"{nombre}={valor.Trim()}";
 
     private static SiniestroHotspots MapearSiniestro(BsonDocument documento) {
         var ubicacion = ObtenerDocumento(documento, "ubicacion");

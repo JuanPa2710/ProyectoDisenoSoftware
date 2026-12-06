@@ -7,5 +7,7 @@ public sealed class FiltroHotspots {
     public string? Canton { get; set; }
     public string? Distrito { get; set; }
     public string? Ruta { get; set; }
+    public string Estrategia { get; set; } = "UmbralFijo";
     public int Umbral { get; set; } = 50;
+    public int Percentil { get; set; } = 80;
 }
