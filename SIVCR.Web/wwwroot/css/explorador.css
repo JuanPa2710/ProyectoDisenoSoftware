@@ -578,3 +578,71 @@
         flex-wrap: wrap;
     }
 }
+
+.usuarios .usuarios_tabla {
+    min-width: 580px;
+}
+
+.usuarios .usuarios_tabla th,
+.usuarios .usuarios_tabla td {
+    padding-inline: 16px;
+}
+
+.usuarios .usuarios_tabla td {
+    padding-block: 8px;
+    white-space: normal;
+    vertical-align: middle;
+}
+
+.usuarios_resumen {
+    flex-wrap: wrap;
+    color: var(--sivcr-text-soft);
+    font-size: 14px;
+}
+
+.usuarios_resumen small,
+.usuarios_nota {
+    color: var(--sivcr-text-muted);
+    font-size: 12px;
+}
+
+.usuarios_formulario {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+}
+
+.usuarios_formulario select {
+    height: 36px;
+    min-width: 155px;
+    padding: 0 8px;
+    border: 1px solid var(--sivcr-input-border);
+    border-radius: 4px;
+    background: var(--sivcr-surface);
+    color: var(--sivcr-text);
+    font: inherit;
+    color-scheme: dark;
+}
+
+.usuarios_formulario .sivcr-button {
+    height: 36px;
+}
+
+.usuarios_formulario .sivcr-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.usuarios_aviso {
+    display: block;
+    margin-top: 4px;
+}
+
+.usuarios_mensaje {
+    margin: 0;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--sivcr-border);
+    color: var(--sivcr-text);
+}

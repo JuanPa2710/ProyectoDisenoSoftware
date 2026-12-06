@@ -1,6 +1,7 @@
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var isUsuariosController = currentController is "Usuarios" or "UsuariosPreview";
     var isHomeController = string.Equals(currentController, "Home", StringComparison.OrdinalIgnoreCase);
     var isExploradorController = string.Equals(
         currentController,
@@ -40,7 +41,7 @@
               href="~/css/cargas.css"
               asp-append-version="true" />
     }
-    @if (isExploradorController)
+    @if (isExploradorController || isUsuariosController)
     {
         <link rel="stylesheet"
               href="~/css/explorador.css"
