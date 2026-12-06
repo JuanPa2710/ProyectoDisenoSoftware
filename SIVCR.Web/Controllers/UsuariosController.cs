@@ -50,11 +50,15 @@ public sealed class UsuariosController : Controller
                 break;
 
             case ResultadoCambioRol.DebeIniciarSesion:
-                await HttpContext.SignOutAsync(
-                    CookieAuthenticationDefaults.AuthenticationScheme);
+    await HttpContext.SignOutAsync(
+        CookieAuthenticationDefaults.AuthenticationScheme);
 
-                // Cuando exista Cuenta/Login, aquí redirigiremos al login.
-                return View("SesionFinalizada");
+    HttpContext.Session.Clear();
+
+    TempData["AvisoLogin"] =
+        "Tu rol cambió. Iniciá sesión de nuevo para continuar.";
+
+    return RedirectToAction("Login", "Cuenta");
 
             case ResultadoCambioRol.AccesoDenegado:
                 return Forbid();

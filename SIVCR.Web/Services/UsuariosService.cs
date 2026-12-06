@@ -1,12 +1,17 @@
 using MongoDB.Bson;
 using MongoDB.Driver;
 using SIVCR.Web.Models;
+using Microsoft.AspNetCore.Identity;
 
 namespace SIVCR.Web.Services;
 
 public sealed class UsuariosService
 {
     private readonly IMongoCollection<BsonDocument> _usuarios;
+    private static readonly PasswordHasher<string> Hasher = new();
+
+private static readonly string HashDeComparacion =
+    Hasher.HashPassword("", Guid.NewGuid().ToString());
 
     private static readonly ProjectionDefinition<BsonDocument> CamposResumen =
         Builders<BsonDocument>.Projection
@@ -68,6 +73,66 @@ public sealed class UsuariosService
 
         return resultado.ModifiedCount == 1;
     }
+
+public async Task<bool> RegistrarConsultorAsync(
+    string nombreUsuario,
+    string clave,
+    CancellationToken ct)
+{
+    var nombre = nombreUsuario.Trim();
+    var normalizado = nombre.ToUpperInvariant();
+
+    var documento = new BsonDocument
+    {
+        { "nombreUsuario", nombre },
+        { "nombreUsuarioNormalizado", normalizado },
+        { "passwordHash", Hasher.HashPassword(nombre, clave) },
+        { "rol", RolesUsuario.ConsultorPublico },
+        { "versionSesion", 1 }
+    };
+
+    try
+    {
+        await _usuarios.InsertOneAsync(documento, cancellationToken: ct);
+        return true;
+    }
+    catch (MongoWriteException error)
+        when (error.WriteError?.Category == ServerErrorCategory.DuplicateKey)
+    {
+        return false;
+    }
+}
+
+public async Task<CuentaResumen?> AutenticarAsync(
+    string nombreUsuario,
+    string clave,
+    CancellationToken ct)
+{
+    var normalizado = nombreUsuario.Trim().ToUpperInvariant();
+
+    var documento = await _usuarios
+        .Find(Builders<BsonDocument>.Filter.Eq(
+            "nombreUsuarioNormalizado", normalizado))
+        .Project(CamposResumen.Include("passwordHash"))
+        .FirstOrDefaultAsync(ct);
+
+    var nombreGuardado = documento is null
+        ? ""
+        : documento["nombreUsuario"].AsString;
+
+    var hash = documento is null
+        ? HashDeComparacion
+        : documento["passwordHash"].AsString;
+
+    var resultado = Hasher.VerifyHashedPassword(nombreGuardado, hash, clave);
+
+    if (documento is null || resultado == PasswordVerificationResult.Failed)
+        return null;
+
+    var cuenta = LeerResumen(documento);
+
+    return RolesUsuario.EsValido(cuenta.Rol) ? cuenta : null;
+}
 
     private static CuentaResumen LeerResumen(BsonDocument documento) => new(
         documento["_id"].AsObjectId.ToString(),

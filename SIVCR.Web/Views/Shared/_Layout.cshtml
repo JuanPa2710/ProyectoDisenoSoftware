@@ -82,8 +82,24 @@
                     <path d="M8 17h4" />
                 </svg>
             </button>
-            <span class="sivcr-avatar" aria-hidden="true">AT</span>
-            <span class="sivcr-userbar__name">Analista de Tránsito</span>
+            @if (User.Identity?.IsAuthenticated == true)
+{
+    <span class="sivcr-userbar__name">@User.Identity.Name</span>
+
+    <form asp-controller="Cuenta" asp-action="Salir" method="post">
+        <button class="sivcr-button sivcr-button--secondary" type="submit">
+            Salir
+        </button>
+    </form>
+}
+else
+{
+    <a asp-controller="Cuenta"
+       asp-action="Login"
+       class="sivcr-userbar__name">
+        Iniciar sesión
+    </a>
+}
         </div>
     </header>
 

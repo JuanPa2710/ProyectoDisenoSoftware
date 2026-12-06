@@ -91,12 +91,8 @@ builder.Services
         opciones.Cookie.Name = "SIVCR.Auth";
         opciones.Cookie.HttpOnly = true;
 
-        // En esta etapa todavía no existe la pantalla de login.
-        opciones.Events.OnRedirectToLogin = contexto =>
-        {
-            contexto.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            return Task.CompletedTask;
-        };
+        opciones.LoginPath = "/Cuenta/Login";
+        opciones.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
 
         opciones.Events.OnRedirectToAccessDenied = contexto =>
         {
@@ -137,6 +133,12 @@ builder.Services.AddSession(opciones =>
 });
 
 var app = builder.Build();
+
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders =
+        Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto
+});
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment()) {
