@@ -2,18 +2,17 @@ using Microsoft.AspNetCore.Mvc;
 using MongoDB.Driver;
 using SIVCR.Web.Models;
 using SIVCR.Web.Services;
+using SIVCR.Web.Services.Hotspots;
 
 namespace SIVCR.Web.Controllers;
 
 public sealed class HotSpotsController : Controller {
     private readonly ConsultaHotspots _consulta;
-    private readonly IWebHostEnvironment _entorno;
     private readonly ILogger<HotSpotsController> _logger;
 
-    public HotSpotsController( ConsultaHotspots consulta, IWebHostEnvironment entorno, 
+    public HotSpotsController( ConsultaHotspots consulta,
                                ILogger<HotSpotsController> logger) {
         _consulta = consulta;
-        _entorno = entorno;
         _logger = logger;
     }
 
@@ -21,47 +20,36 @@ public sealed class HotSpotsController : Controller {
     public async Task<IActionResult> Index(
         [FromQuery] FiltroHotspots filtros,
         CancellationToken cancellationToken) {
-        if (!_entorno.IsDevelopment()) {
-            return NotFound();
-        }
-
+        var anios = Array.Empty<int>();
         try {
             var siniestros = await _consulta.ConsultarFiltradosAsync(
                 filtros,
                 cancellationToken);
             var agrupaciones = _consulta.AgruparPorDistritoYPeriodo(siniestros);
-            return Json(new
+            anios = (await _consulta.ObtenerAniosAsync(cancellationToken)).ToArray();
+            var clasificador = new EstrategiaUmbralFijo(filtros.Umbral);
+            var resultados = _consulta.Clasificar(agrupaciones, clasificador);
+            return View(new HotspotsViewModel
             {
-                coleccion = "Incidencias",
-                unidadAgrupacion = "distrito",
-                periodoAgrupacion = "año-mes",
-                filtros,
-                documentosRecuperados = siniestros.Count,
-                identificadoresUnicos = siniestros
-                    .Select(siniestro => siniestro.Id)
-                    .Distinct(StringComparer.Ordinal)
-                    .Count(),
-                cantidadAgrupaciones = agrupaciones.Count,
-                cantidadTotal = agrupaciones.Sum(
-                    agrupacion => agrupacion.Cantidad),
-                agrupaciones,
-                muestra = siniestros.Take(5)
+                Filtros = filtros,
+                Anios = anios,
+                DocumentosRecuperados = siniestros.Count,
+                IdentificadoresUnicos = siniestros.Select(siniestro => siniestro.Id)
+                    .Distinct(StringComparer.Ordinal).Count(),
+                Agrupaciones = resultados,
+                TotalPuntosCalientes = resultados.Count(resultado => resultado.EsPuntoCaliente)
             });
         }
         catch (MongoException error) {
             _logger.LogError(error, "Falló la consulta de siniestros en MongoDB.");
-            return Problem(
-                title: "No se pudo consultar los siniestros en MongoDB.",
-                statusCode: StatusCodes.Status503ServiceUnavailable);
+            return View(new HotspotsViewModel { Filtros = filtros, Error = "No fue posible consultar MongoDB. Verifique que el túnel esté activo." });
         }
         catch (InvalidOperationException error) {
             _logger.LogError(error, "La consulta de siniestros no está configurada.");
-            return Problem(
-                title: error.Message,
-                statusCode: StatusCodes.Status503ServiceUnavailable);
+            return View(new HotspotsViewModel { Filtros = filtros, Error = error.Message });
         }
         catch (ArgumentException error) {
-            return BadRequest(new { mensaje = error.Message });
+            return View(new HotspotsViewModel { Filtros = filtros, Error = error.Message });
         }
     }
 }

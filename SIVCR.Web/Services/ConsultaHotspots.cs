@@ -1,6 +1,7 @@
 using MongoDB.Bson;
 using MongoDB.Driver;
 using SIVCR.Web.Models;
+using SIVCR.Web.Services.Hotspots;
 
 namespace SIVCR.Web.Services;
 
@@ -90,6 +91,55 @@ public sealed class ConsultaHotspots {
             .ThenBy(grupo => grupo.Provincia, StringComparer.Ordinal)
             .ThenBy(grupo => grupo.Canton, StringComparer.Ordinal)
             .ThenBy(grupo => grupo.Distrito, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    public IReadOnlyList<SiniestroHotspotsAgrupado> Clasificar(
+        IEnumerable<SiniestroHotspotsAgrupado> agrupaciones,
+        IClasificadorHotspot clasificador)
+    {
+        ArgumentNullException.ThrowIfNull(agrupaciones);
+        ArgumentNullException.ThrowIfNull(clasificador);
+
+        return agrupaciones
+            .Select(agrupacion =>
+            {
+                var resultado = clasificador.Clasificar(agrupacion);
+                return new SiniestroHotspotsAgrupado
+                {
+                    Anio = agrupacion.Anio,
+                    Mes = agrupacion.Mes,
+                    Provincia = agrupacion.Provincia,
+                    Canton = agrupacion.Canton,
+                    Distrito = agrupacion.Distrito,
+                    Cantidad = agrupacion.Cantidad,
+                    EsPuntoCaliente = resultado.EsPuntoCaliente,
+                    Clasificacion = resultado.Clasificacion,
+                    Regla = resultado.Regla,
+                    Umbral = resultado.Umbral
+                };
+            })
+            .ToArray();
+    }
+
+    public async Task<IReadOnlyList<int>> ObtenerAniosAsync(
+        CancellationToken cancellationToken = default)
+    {
+        if (_mongoClient is null)
+            throw new InvalidOperationException("MongoDB no está configurado para esta ejecución.");
+
+        var nombreBase = _configuracion["MongoDB:Database"];
+        var nombreColeccion = _configuracion["MongoDB:Collection"];
+        if (string.IsNullOrWhiteSpace(nombreBase) || string.IsNullOrWhiteSpace(nombreColeccion))
+            throw new InvalidOperationException("Falta configurar la base de datos o colección de siniestros.");
+
+        var valores = await _mongoClient
+            .GetDatabase(nombreBase)
+            .GetCollection<BsonDocument>(nombreColeccion)
+            .DistinctAsync<int>("tiempo.anio", Builders<BsonDocument>.Filter.Empty, cancellationToken: cancellationToken);
+
+        return (await valores.ToListAsync(cancellationToken))
+            .OrderByDescending(anio => anio)
             .ToArray();
     }
 
