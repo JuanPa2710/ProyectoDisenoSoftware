@@ -17,6 +17,11 @@
         "HotSpots",
         StringComparison.OrdinalIgnoreCase
     );
+    var isPrediccionController = string.Equals(
+        currentController,
+        "PrediccionRiesgo",
+        StringComparison.OrdinalIgnoreCase
+    );
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -45,6 +50,12 @@
     {
         <link rel="stylesheet"
               href="~/css/hotspots.css"
+              asp-append-version="true" />
+    }
+    @if (isPrediccionController)
+    {
+        <link rel="stylesheet"
+              href="~/css/prediccion.css"
               asp-append-version="true" />
     }
     <link rel="stylesheet" href="~/SIVCR.Web.styles.css" asp-append-version="true" />
@@ -104,7 +115,10 @@
                 </svg>
                 <span>Filtros guardados</span>
             </a>
-            <a class="sivcr-nav-item" href="#" aria-disabled="true">
+            <a class="sivcr-nav-item @(isPrediccionController ? "sivcr-nav-item--active" : "")"
+               asp-controller="PrediccionRiesgo"
+               asp-action="Index"
+               aria-current="@(isPrediccionController ? "page" : null)">
                 <svg class="sivcr-nav-item__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
                     <path d="M2.5 13a7.5 7.5 0 0 1 15 0" />
                     <path d="m10 10 3-3" />

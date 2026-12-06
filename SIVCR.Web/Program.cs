@@ -1,4 +1,5 @@
 using MongoDB.Driver;
+using SIVCR.Web.Services;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -6,6 +7,10 @@ var builder = WebApplication.CreateBuilder(args);
 var cargarDatos = builder.Configuration.GetValue<bool>(
     "Explorador:CargarDatos"
 );
+
+
+
+builder.Services.AddScoped<IPrediccionRiesgoServicio, PrediccionRiesgoServicioDemo>();
 
 // coneccion a Mongo
 // crea el cliente

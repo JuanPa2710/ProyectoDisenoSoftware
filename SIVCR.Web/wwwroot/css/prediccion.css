@@ -1,0 +1,81 @@
+/* CU-04 · Predicción de riesgo vial */
+.prediccion-page{--risk-bajo:#62abf5;--risk-medio:#f4b98d;--risk-alto:#ff8a4c;--risk-track:#404040;--risk-error:#ff6b6b;display:flex;max-width:1172px;margin:0 auto;flex-direction:column;gap:12px}
+.prediccion-heading{min-height:53px}
+.prediccion-breadcrumb{margin:0 0 2px;color:var(--sivcr-text-muted);font-size:12px;line-height:17px}
+.prediccion-heading h1{margin:0;font-size:24px;font-weight:600;line-height:34px}
+.prediccion-layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}
+.prediccion-results{display:flex;min-width:0;flex-direction:column;gap:12px}
+.prediccion-card-title{margin:0;font-size:14px;font-weight:600;line-height:20px}
+.prediccion-hint{margin:0;color:var(--sivcr-text-muted);font-size:11px;line-height:16px}
+
+/* Parámetros */
+.prediccion-params{display:flex;flex-direction:column;gap:12px;padding:16px}
+.prediccion-group-title{margin:4px 0 -4px;color:var(--sivcr-text-muted);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.prediccion-field{display:flex;min-width:0;flex-direction:column;gap:5px;color:var(--sivcr-text-soft);font-size:12px;font-weight:600}
+.prediccion-field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prediccion-field select,.prediccion-field input{width:100%;height:36px;box-sizing:border-box;padding:0 8px;border:1px solid var(--sivcr-input-border);border-radius:4px;background:var(--sivcr-surface);color:#fff;color-scheme:dark;font:400 13px/18px "Open Sans",Arial,sans-serif}
+.prediccion-field select:disabled{opacity:.55;cursor:not-allowed}
+.prediccion-field select:focus-visible,.prediccion-field input:focus-visible{outline:2px solid var(--sivcr-accent);outline-offset:1px}
+.prediccion-submit{width:100%;margin-top:4px}
+.prediccion-form-error{padding:8px 12px;font-size:12px}
+
+/* Estimación */
+.prediccion-estimacion{padding:16px}
+.prediccion-estimacion__header,.prediccion-franjas__header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.prediccion-disclaimer{padding:3px 10px;border:1px solid var(--risk-alto);border-radius:4px;color:var(--risk-alto);font-size:11px;font-weight:600;white-space:nowrap}
+.prediccion-estimacion__body{display:flex;align-items:center;gap:40px;padding:12px 8px 4px}
+.prediccion-gauge{position:relative;flex:0 0 190px;margin:0;padding-bottom:20px}
+.prediccion-gauge svg{display:block;width:100%;height:auto;overflow:visible}
+.prediccion-gauge path{fill:none;stroke-width:13;stroke-linecap:round}
+.prediccion-gauge__track{stroke:var(--risk-track)}
+.prediccion-gauge__value{stroke:var(--risk-alto);transition:stroke-dasharray .5s ease}
+.prediccion-gauge--bajo .prediccion-gauge__value{stroke:var(--risk-bajo)}
+.prediccion-gauge--medio .prediccion-gauge__value{stroke:var(--risk-medio)}
+.prediccion-gauge__number{position:absolute;left:0;right:0;top:46%;font-size:28px;font-weight:600;line-height:36px;text-align:center}
+.prediccion-gauge__min,.prediccion-gauge__max{position:absolute;bottom:0;color:var(--sivcr-text-muted);font-size:10px}
+.prediccion-gauge__min{left:2px}.prediccion-gauge__max{right:0}
+.prediccion-nivel{min-width:0;flex:1}
+.prediccion-nivel__title{margin:0;font-size:22px;font-weight:600;line-height:30px}
+.prediccion-nivel__context{margin:2px 0 14px;color:var(--sivcr-text-soft);font-size:12px}
+.prediccion-text--alto{color:var(--risk-alto)}.prediccion-text--medio{color:var(--risk-medio)}.prediccion-text--bajo{color:var(--risk-bajo)}
+.prediccion-scale{display:grid;grid-template-columns:30fr 30fr 40fr;gap:3px}
+.prediccion-scale__seg{height:5px;border-radius:3px}
+.prediccion-scale__seg--bajo{background:var(--risk-bajo)}.prediccion-scale__seg--medio{background:var(--risk-medio)}.prediccion-scale__seg--alto{background:var(--risk-alto)}
+.prediccion-scale-labels{display:grid;grid-template-columns:30fr 30fr 40fr;margin:5px 0 10px;color:var(--sivcr-text-muted);font-size:10px}
+
+/* Alertas de estados alternativos */
+.prediccion-alert{display:flex;gap:12px;padding:14px 16px;border:1px solid;border-radius:8px}
+.prediccion-alert svg{flex:0 0 20px;width:20px;height:20px;margin-top:1px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.prediccion-alert strong{display:block;font-size:14px;line-height:20px}
+.prediccion-alert p{margin:2px 0 0;color:var(--sivcr-text-soft);font-size:12px;line-height:18px}
+.prediccion-alert--warning{border-color:#b9652f;background:#3a2a20;color:var(--risk-alto)}
+.prediccion-alert--error{border-color:#b95050;background:#3d2525;color:var(--risk-error)}
+.prediccion-empty{padding:40px 24px;color:var(--sivcr-text-muted);text-align:center}
+.prediccion-empty p{margin:0}
+
+/* Condiciones */
+.prediccion-condiciones{padding:16px}
+.prediccion-condiciones__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.prediccion-condicion{display:flex;min-width:0;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--sivcr-border);border-radius:6px;background:#303030}
+.prediccion-condicion__label{color:var(--sivcr-text-muted);font-size:11px}
+.prediccion-condicion__value{font-size:14px;font-weight:600;line-height:20px}
+.prediccion-condicion__detail{color:var(--sivcr-text-muted);font-size:10px;line-height:15px}
+.prediccion-condicion--sin-dato{border-color:#b95050}
+.prediccion-condicion--sin-dato .prediccion-condicion__value{color:var(--risk-error)}
+
+/* Gráfico por franja */
+.prediccion-franjas{padding:16px}
+.prediccion-franjas__header>span{color:var(--sivcr-text-muted);font-size:11px}
+.prediccion-bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end;height:200px;margin:12px 0 0;padding:0 24px;list-style:none}
+.prediccion-bar{display:flex;height:100%;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}
+.prediccion-bar__value{color:var(--sivcr-text-soft);font-size:11px;font-weight:600}
+.prediccion-bar__fill{display:block;width:min(72px,70%);height:calc(var(--p) * 1.45px);min-height:4px;border-radius:3px 3px 0 0;background:var(--risk-medio)}
+.prediccion-bar__fill--bajo{background:var(--risk-bajo)}.prediccion-bar__fill--medio{background:var(--risk-medio)}.prediccion-bar__fill--alto{background:var(--risk-alto)}
+.prediccion-bar__label{padding-top:4px;border-top:1px solid var(--sivcr-input-border);width:100%;color:var(--sivcr-text-muted);font-size:11px;text-align:center}
+.prediccion-bar--actual .prediccion-bar__label,.prediccion-bar--actual .prediccion-bar__value{color:#fff}
+
+.prediccion-footnote{margin:0;color:var(--sivcr-text-muted);font-size:10px;line-height:15px}
+
+@media(max-width:1000px){.prediccion-layout{grid-template-columns:1fr}.prediccion-estimacion__body{flex-direction:column;align-items:stretch;gap:20px}.prediccion-gauge{align-self:center;width:190px;flex-basis:auto}}
+@media(max-width:767px){.prediccion-heading h1{font-size:21px}.prediccion-condiciones__grid{grid-template-columns:1fr}.prediccion-bars{padding:0;gap:6px}.prediccion-estimacion__header{flex-direction:column}.prediccion-disclaimer{white-space:normal}}
+@media(prefers-reduced-motion:reduce){.prediccion-gauge__value{transition:none}}
