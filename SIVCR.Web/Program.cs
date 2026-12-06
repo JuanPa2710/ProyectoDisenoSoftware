@@ -1,6 +1,7 @@
 using MongoDB.Driver;
 using SIVCR.Web.Services;
-
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -79,6 +80,51 @@ builder.Services.AddHttpClient("CargaDatosApi", client =>
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<UsuariosService>();
+builder.Services.AddScoped<AutorizacionUsuarios>();
+builder.Services.AddScoped<UsuariosFacade>();
+
+builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(opciones =>
+    {
+        opciones.Cookie.Name = "SIVCR.Auth";
+        opciones.Cookie.HttpOnly = true;
+
+        // En esta etapa todavía no existe la pantalla de login.
+        opciones.Events.OnRedirectToLogin = contexto =>
+        {
+            contexto.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        };
+
+        opciones.Events.OnRedirectToAccessDenied = contexto =>
+        {
+            contexto.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        };
+
+        opciones.Events.OnValidatePrincipal = async contexto =>
+        {
+            var autorizacion = contexto.HttpContext.RequestServices
+                .GetRequiredService<AutorizacionUsuarios>();
+
+            var cuenta = contexto.Principal is null
+                ? null
+                : await autorizacion.ObtenerCuentaVigenteAsync(
+                    contexto.Principal,
+                    contexto.HttpContext.RequestAborted);
+
+            if (cuenta is null)
+            {
+                contexto.RejectPrincipal();
+                await contexto.HttpContext.SignOutAsync(
+                    CookieAuthenticationDefaults.AuthenticationScheme);
+            }
+        };
+    });
+
+builder.Services.AddAuthorization();
 builder.Services.AddScoped<SIVCR.Web.Services.ConsultaHotspots>();
 
 // Conserva los filtros del dashboard al cambiar de pantalla.
@@ -103,6 +149,7 @@ if (!app.Environment.IsDevelopment()) {
 app.UseRouting();
 app.UseSession();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();

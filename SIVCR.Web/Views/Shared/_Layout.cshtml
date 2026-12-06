@@ -147,6 +147,14 @@
                 </svg>
                 <span>Carga de datos</span>
             </a>
+            @if (User.IsInRole(RolesUsuario.Administrador))
+{
+    <a class="sivcr-nav-item"
+       asp-controller="Usuarios"
+       asp-action="Index">
+        <span>Administrar usuarios</span>
+    </a>
+}
         </aside>
 
         <main class="sivcr-main" role="main">

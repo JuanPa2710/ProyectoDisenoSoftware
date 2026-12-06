@@ -1,0 +1,98 @@
+@model AdministracionUsuariosViewModel
+
+@{
+    ViewData["Title"] = "Administración de usuarios";
+
+    var roles = new[]
+    {
+        RolesUsuario.ConsultorPublico,
+        RolesUsuario.AnalistaTransito,
+        RolesUsuario.Administrador
+    };
+}
+
+<h1>Administración de usuarios</h1>
+
+@if (TempData["MensajeUsuarios"] is string mensaje)
+{
+    <p role="status">@mensaje</p>
+}
+
+@if (Model.Cuentas.Count == 0)
+{
+    <p>No hay cuentas registradas.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">Usuario</th>
+                <th scope="col">Rol actual</th>
+                <th scope="col">Cambiar rol</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var cuenta in Model.Cuentas)
+        {
+            var esMiCuenta = cuenta.Id == Model.MiId;
+            var esOtroAdmin = cuenta.Rol == RolesUsuario.Administrador
+                && !esMiCuenta;
+
+            <tr>
+                <td>
+                    @cuenta.NombreUsuario
+                    @if (esMiCuenta)
+                    {
+                        <span> (tu cuenta)</span>
+                    }
+                </td>
+
+                <td>@RolesUsuario.NombreVisible(cuenta.Rol)</td>
+
+                <td>
+                    @if (esOtroAdmin)
+                    {
+                        <span>Solo esta persona puede degradar su cuenta.</span>
+                    }
+                    else
+                    {
+                        <form asp-controller="Usuarios"
+                              asp-action="CambiarRol"
+                              method="post">
+
+                            <input type="hidden"
+                                   name="idDestino"
+                                   value="@cuenta.Id" />
+
+                            <input type="hidden"
+                                   name="versionEsperada"
+                                   value="@cuenta.VersionSesion" />
+
+                            <select name="nuevoRol"
+                                    aria-label="Nuevo rol de @cuenta.NombreUsuario">
+                                @foreach (var rol in roles)
+                                {
+                                    <option value="@rol"
+                                            selected="@(rol == cuenta.Rol)">
+                                        @RolesUsuario.NombreVisible(rol)
+                                    </option>
+                                }
+                            </select>
+
+                            <button type="submit">Guardar</button>
+
+                            @if (esMiCuenta)
+                            {
+                                <small>
+                                    Si cambiás tu rol, se cerrará tu sesión.
+                                </small>
+                            }
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
