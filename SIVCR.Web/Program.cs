@@ -74,6 +74,7 @@ builder.Services.AddHttpClient("CargaDatosApi", client =>
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<SIVCR.Web.Services.ConsultaHotspots>();
 
 // Conserva los filtros del dashboard al cambiar de pantalla.
 builder.Services.AddDistributedMemoryCache();
