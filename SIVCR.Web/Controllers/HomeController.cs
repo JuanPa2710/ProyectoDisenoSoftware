@@ -7,9 +7,12 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authorization;
+
 
 namespace SIVCR.Web.Controllers;
 
+[Authorize(Roles = RolesUsuario.RolesConsulta)]
 public sealed class HomeController : Controller
 {
     private readonly IConfiguration configuracion;
@@ -352,6 +355,7 @@ public sealed class HomeController : Controller
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    [AllowAnonymous]
     public IActionResult Error() =>
         View(new ErrorViewModel
         {

@@ -6,6 +6,12 @@ public static class RolesUsuario
     public const string AnalistaTransito = "AnalistaTransito";
     public const string ConsultorPublico = "ConsultorPublico";
 
+    public const string RolesConsulta =
+    ConsultorPublico + "," + AnalistaTransito + "," + Administrador;
+
+public const string RolesAnalitica =
+    AnalistaTransito + "," + Administrador;
+
     public static bool EsValido(string? rol) =>
         rol is Administrador or AnalistaTransito or ConsultorPublico;
 

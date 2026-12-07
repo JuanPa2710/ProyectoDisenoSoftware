@@ -112,7 +112,12 @@ public sealed class CuentaController : Controller
 
         return RedirectToAction(nameof(Login));
     }
-
+[HttpGet("/interno/sesion/administrador")]
+[Authorize(Roles = RolesUsuario.Administrador)]
+public IActionResult ValidarAdministrador()
+{
+    return NoContent();
+}
     [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]

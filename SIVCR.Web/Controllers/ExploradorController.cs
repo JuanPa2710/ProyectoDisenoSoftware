@@ -6,9 +6,12 @@ using System.Text.Json;
 using System.Globalization;
 using SIVCR.Web.Services;
 using ClosedXML.Excel;
+using Microsoft.AspNetCore.Authorization;
+
 
 namespace SIVCR.Web.Controllers;
 
+[Authorize(Roles = RolesUsuario.RolesConsulta)]
 public sealed class ExploradorController : Controller {
 
     private readonly IConfiguration configuracion; 

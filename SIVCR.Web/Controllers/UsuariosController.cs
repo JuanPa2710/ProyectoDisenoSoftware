@@ -5,9 +5,10 @@ using Microsoft.AspNetCore.Mvc;
 using SIVCR.Web.Models;
 using SIVCR.Web.Services;
 
+
 namespace SIVCR.Web.Controllers;
 
-[Authorize]
+[Authorize(Roles = RolesUsuario.Administrador)]
 public sealed class UsuariosController : Controller
 {
     private readonly UsuariosFacade _fachada;

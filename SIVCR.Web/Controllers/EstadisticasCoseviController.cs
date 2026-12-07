@@ -4,9 +4,11 @@ using MongoDB.Driver;
 using SIVCR.Web.Models;
 using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authorization;
 
 namespace SIVCR.Web.Controllers;
 
+[Authorize(Roles = RolesUsuario.Administrador)]
 public sealed class EstadisticasCoseviController : Controller
 {
     private readonly IConfiguration _configuracion;

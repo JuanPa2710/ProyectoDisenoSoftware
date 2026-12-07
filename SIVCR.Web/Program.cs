@@ -2,6 +2,7 @@ using MongoDB.Driver;
 using SIVCR.Web.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -67,15 +68,30 @@ if (cargarDatos) {
     );
 }
 
-builder.Services.AddHttpClient("CargaDatosApi", client =>
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddHttpClient("CargaDatosApi", (servicios, client) =>
 {
     var direccion = builder.Configuration["CargaDatosApi:BaseUrl"]
         ?? throw new InvalidOperationException(
-            "Falta configurar la dirección de la API de cargas."
-        );
+            "Falta configurar la dirección de la API de cargas.");
 
     client.BaseAddress = new Uri(direccion);
     client.Timeout = TimeSpan.FromMinutes(11);
+
+    var contexto = servicios.GetRequiredService<IHttpContextAccessor>().HttpContext;
+
+    if (contexto is not null &&
+        contexto.Request.Cookies.TryGetValue("SIVCR.Auth", out var ticket))
+    {
+        client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", ticket);
+    }
+})
+.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    UseCookies = false,
+    AllowAutoRedirect = false
 });
 
 // Add services to the container.
@@ -119,8 +135,13 @@ builder.Services
             }
         };
     });
+builder.Services.AddAuthorization(opciones =>
+{
+    opciones.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 
-builder.Services.AddAuthorization();
 builder.Services.AddScoped<SIVCR.Web.Services.ConsultaHotspots>();
 
 // Conserva los filtros del dashboard al cambiar de pantalla.
@@ -154,7 +175,7 @@ app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapStaticAssets();
+app.MapStaticAssets().AllowAnonymous();
 
 app.MapControllerRoute(
     name: "default",
