@@ -1,0 +1,80 @@
+@model SIVCR.Web.Models.HotspotsViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Puntos calientes";
+    var meses = new[] { "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Setiembre", "Octubre", "Noviembre", "Diciembre" };
+}
+
+<section class="hotspots-page" aria-labelledby="hotspots-title">
+    <div class="hotspots-heading">
+        <div>
+            <p class="hotspots-breadcrumb">Inicio / Puntos calientes</p>
+            <h1 id="hotspots-title">Identificación de puntos calientes</h1>
+            <p class="hotspots-subtitle">Concentración de siniestros por distrito y período año-mes.</p>
+        </div>
+    </div>
+
+    <form class="dashboard-card hotspots-filters" method="get" data-geography-url="@Url.Action("OpcionesGeograficas", "Home")">
+        <div class="hotspots-filter-grid">
+            <label><span>Año *</span><select name="Anio" required><option value="">Seleccione</option>@foreach (var anio in Model.Anios) { <option value="@anio" selected="@(Model.Filtros.Anio == anio)">@anio</option> }</select></label>
+            <label><span>Mes</span><select name="Mes"><option value="">Todos</option>@for (var i = 1; i <= 12; i++) { <option value="@i" selected="@(Model.Filtros.Mes == i)">@meses[i - 1]</option> }</select></label>
+            <label><span>Provincia</span><select name="Provincia" data-geography="provincia" data-current="@Model.Filtros.Provincia"><option value="">Todas</option></select></label>
+            <label><span>Cantón</span><select name="Canton" data-geography="canton" data-current="@Model.Filtros.Canton" disabled="true" title="Seleccione una provincia"><option value="">Todos</option></select></label>
+            <label><span>Distrito</span><select name="Distrito" data-geography="distrito" data-current="@Model.Filtros.Distrito" disabled="true" title="Seleccione un cantón"><option value="">Todos</option></select></label>
+            <label><span>Ruta</span><select name="Ruta" data-geography="ruta" data-current="@Model.Filtros.Ruta"><option value="">Todas</option></select></label>
+            <label><span>Estrategia</span><select name="Estrategia"><option value="UmbralFijo" selected="@(Model.Filtros.Estrategia == "UmbralFijo")">Umbral fijo</option><option value="Percentil" selected="@(Model.Filtros.Estrategia == "Percentil")">Percentil</option></select></label>
+            <label data-strategy-field="UmbralFijo" hidden="@(Model.Filtros.Estrategia != "UmbralFijo")"><span>Umbral fijo</span><input type="number" name="Umbral" min="1" value="@Model.Filtros.Umbral" required="@(Model.Filtros.Estrategia == "UmbralFijo")" disabled="@(Model.Filtros.Estrategia != "UmbralFijo")" /></label>
+            <label data-strategy-field="Percentil" hidden="@(Model.Filtros.Estrategia != "Percentil")"><span>Percentil</span><input type="number" name="Percentil" min="0" max="100" value="@Model.Filtros.Percentil" required="@(Model.Filtros.Estrategia == "Percentil")" disabled="@(Model.Filtros.Estrategia != "Percentil")" /></label>
+        </div>
+        <div class="hotspots-filter-footer">
+            <p id="hotspots-strategy-description" data-threshold-description="Se marca como punto caliente cada distrito con una cantidad mayor o igual al umbral fijo indicado." data-percentile-description="Se marca como punto caliente cada distrito con una cantidad mayor o igual al punto de corte correspondiente al percentil indicado.">@(Model.Filtros.Estrategia == "Percentil" ? "Se marca como punto caliente cada distrito con una cantidad mayor o igual al punto de corte correspondiente al percentil indicado." : "Se marca como punto caliente cada distrito con una cantidad mayor o igual al umbral fijo indicado.")</p>
+            <button class="sivcr-button sivcr-button--primary" type="submit">Calcular puntos calientes</button>
+        </div>
+    </form>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Error))
+    {
+        <div class="dashboard-message" role="alert">@Model.Error</div>
+    }
+    else
+    {
+        <section class="hotspots-summary" aria-label="Resumen del procesamiento">
+            <article class="dashboard-card hotspots-summary-card"><span>Documentos consultados</span><strong>@Model.DocumentosRecuperados.ToString("N0", CultureInfo.GetCultureInfo("es-CR"))</strong></article>
+            <article class="dashboard-card hotspots-summary-card"><span>Siniestros encontrados</span><strong>@Model.IdentificadoresUnicos.ToString("N0", CultureInfo.GetCultureInfo("es-CR"))</strong></article>
+            <article class="dashboard-card hotspots-summary-card"><span>Puntos calientes</span><strong>@Model.TotalPuntosCalientes.ToString("N0", CultureInfo.GetCultureInfo("es-CR"))</strong></article>
+            <article class="dashboard-card hotspots-summary-card"><span>Regla aplicada</span><strong>@(Model.Filtros.Estrategia == "Percentil" ? (Model.Agrupaciones.Count > 0 ? $"Percentil {Model.Filtros.Percentil} ≥ {Model.Agrupaciones[0].Umbral}" : $"Percentil {Model.Filtros.Percentil}, sin grupos") : $"Umbral ≥ {Model.Filtros.Umbral}")</strong></article>
+        </section>
+
+        <section class="dashboard-card hotspots-results" aria-labelledby="hotspots-results-title">
+            <header class="hotspots-results-header">
+                <div><h2 id="hotspots-results-title">Resultados agrupados</h2><p>La tabla conserva la ubicación, el período, la medida calculada y la clasificación.</p></div>
+                <span>@Model.Agrupaciones.Count.ToString("N0", CultureInfo.GetCultureInfo("es-CR")) grupos</span>
+            </header>
+            @if (Model.Agrupaciones.Count == 0)
+            {
+                <p class="hotspots-empty">No se encontraron siniestros para los filtros seleccionados.</p>
+            }
+            else
+            {
+                <div class="hotspots-table-wrap"><table class="hotspots-table"><thead><tr><th>Período</th><th>Provincia</th><th>Cantón</th><th>Distrito</th><th class="hotspots-count">Siniestros</th><th>Regla</th><th>Clasificación</th></tr></thead><tbody>
+                @foreach (var grupo in Model.Agrupaciones)
+                {
+                    <tr><td>@grupo.Anio-@(grupo.Mes?.ToString("00") ?? "--")</td><td>@(grupo.Provincia ?? "Sin dato")</td><td>@(grupo.Canton ?? "Sin dato")</td><td>@(grupo.Distrito ?? "Sin dato")</td><td class="hotspots-number hotspots-count">@grupo.Cantidad.ToString("N0", CultureInfo.GetCultureInfo("es-CR"))</td><td>@grupo.Regla</td><td><span class="hotspots-badge @(grupo.EsPuntoCaliente ? "hotspots-badge--hot" : "hotspots-badge--normal")">@grupo.Clasificacion</span></td></tr>
+                }
+                </tbody></table></div>
+            }
+        </section>
+    }
+</section>
+
+<div id="hotspots-loading" class="dashboard-loading-overlay" hidden>
+    <div class="dashboard-loading-card" role="status" aria-live="polite">
+        <span class="dashboard-loading-spinner" aria-hidden="true"></span>
+        <strong>Calculando puntos calientes…</strong>
+        <span>Consultando y agrupando los siniestros.</span>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/hotspots-filtros.js" asp-append-version="true"></script>
+}

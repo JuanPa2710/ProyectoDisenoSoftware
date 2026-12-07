@@ -1,0 +1,306 @@
+@model SIVCR.Web.Models.PrediccionRiesgoViewModel
+@using System.Globalization
+@using SIVCR.Web.Models
+@{
+    ViewData["Title"] = "Estimación de riesgo por condiciones (RF-7)";
+    var f = Model.Filtros;
+    var cr = CultureInfo.GetCultureInfo("es-CR");
+    var nivelCss = Model.Nivel.ToString().ToLowerInvariant();
+    var porcentajeRedondeado = Model.Porcentaje.HasValue
+        ? Math.Round(Model.Porcentaje.Value, 0, MidpointRounding.AwayFromZero)
+        : 0m;
+    var gauge = Math.Clamp((double)porcentajeRedondeado, 0, 100);
+    var errores = ViewData.ModelState.Values
+        .SelectMany(v => v.Errors)
+        .Select(e => e.ErrorMessage)
+        .Where(m => !string.IsNullOrWhiteSpace(m))
+        .ToList();
+
+    string Pct(decimal? v) => v.HasValue
+        ? v.Value.ToString("0.##", cr) + " %"
+        : "N/A";
+}
+
+<section class="prediccion-page" aria-labelledby="prediccion-title">
+    <div class="prediccion-heading">
+        <p class="prediccion-breadcrumb">Inicio / Predicción de riesgo / RF-7</p>
+        <h1 id="prediccion-title">Estimación de riesgo por condiciones</h1>
+    </div>
+
+    <div class="prediccion-layout">
+        <!-- ============ Parámetros RF-7 ============ -->
+        <form class="dashboard-card prediccion-params" method="get" id="prediccion-form"
+              data-opciones-url="@Url.Action("OpcionesTramo", "PrediccionRiesgo")" novalidate>
+            <h2 class="prediccion-card-title">Filtros y período</h2>
+
+            @if (errores.Count > 0)
+            {
+                <div class="dashboard-message prediccion-form-error" role="alert">
+                    @foreach (var e in errores)
+                    {
+                        <div>@e</div>
+                    }
+                </div>
+            }
+
+            <p class="prediccion-group-title">Ubicación o tramo</p>
+
+            <label class="prediccion-field">
+                <span>Provincia</span>
+                <select name="Provincia" data-current="@f.Provincia">
+                    <option value="">Todas las provincias</option>
+                    @foreach (var p in Model.Provincias)
+                    {
+                        <option value="@p" selected="@(p == f.Provincia)">@p</option>
+                    }
+                </select>
+            </label>
+
+            <label class="prediccion-field">
+                <span>Ruta nacional</span>
+                <select name="Ruta" data-current="@f.Ruta" disabled="@(string.IsNullOrEmpty(f.Provincia))">
+                    <option value="">Todas las rutas</option>
+                    @foreach (var r in Model.RutasDisponibles)
+                    {
+                        <option value="@r.Codigo" selected="@(r.Codigo == f.Ruta)">@r.Nombre</option>
+                    }
+                </select>
+            </label>
+
+            <div class="prediccion-field-row">
+                <label class="prediccion-field">
+                    <span>Desde km</span>
+                    <select name="KmDesde" data-current="@f.KmDesde" disabled="@(string.IsNullOrEmpty(f.Ruta))">
+                        <option value="">—</option>
+                        @foreach (var km in Model.KilometrosDisponibles)
+                        {
+                            <option value="@km" selected="@(km == f.KmDesde)">@km</option>
+                        }
+                    </select>
+                </label>
+                <label class="prediccion-field">
+                    <span>Hasta km</span>
+                    <select name="KmHasta" data-current="@f.KmHasta" disabled="@(string.IsNullOrEmpty(f.Ruta))">
+                        <option value="">—</option>
+                        @foreach (var km in Model.KilometrosDisponibles)
+                        {
+                            <option value="@km" selected="@(km == f.KmHasta)">@km</option>
+                        }
+                    </select>
+                </label>
+            </div>
+
+            <p class="prediccion-group-title">Condiciones (RF-7)</p>
+
+            <label class="prediccion-field">
+                <span>Clima</span>
+                <select name="Clima" required>
+                    <option value="">Seleccione clima</option>
+                    @foreach (var c in Model.ClimasDisponibles)
+                    {
+                        <option value="@c" selected="@(c == f.Clima)">@c</option>
+                    }
+                </select>
+            </label>
+
+            <label class="prediccion-field">
+                <span>Franja horaria</span>
+                <select name="FranjaHoraria" required>
+                    <option value="">Seleccione franja horaria</option>
+                    @foreach (var fr in Model.FranjasDisponibles)
+                    {
+                        <option value="@fr" selected="@(fr == f.FranjaHoraria)">@fr</option>
+                    }
+                </select>
+            </label>
+
+            <label class="prediccion-field">
+                <span>Estado de la calzada</span>
+                <select name="EstadoCalzada" required>
+                    <option value="">Seleccione estado de la calzada</option>
+                    @foreach (var cal in Model.CalzadasDisponibles)
+                    {
+                        <option value="@cal" selected="@(cal == f.EstadoCalzada)">@cal</option>
+                    }
+                </select>
+            </label>
+
+            <p class="prediccion-group-title">Período</p>
+
+            <div class="prediccion-field-row">
+                <label class="prediccion-field">
+                    <span>Mes inicio</span>
+                    <select name="MesDesde">
+                        @for (int m = 1; m <= 12; m++)
+                        {
+                            <option value="@m" selected="@((f.MesDesde ?? 1) == m)">@m.ToString("00")</option>
+                        }
+                    </select>
+                </label>
+                <label class="prediccion-field">
+                    <span>Año inicio</span>
+                    <select name="AnioDesde" required>
+                        <option value="">Año</option>
+                        @foreach (var a in Model.AniosDisponibles)
+                        {
+                            <option value="@a" selected="@(a == f.AnioDesde)">@a</option>
+                        }
+                    </select>
+                </label>
+            </div>
+
+            <div class="prediccion-field-row">
+                <label class="prediccion-field">
+                    <span>Mes fin</span>
+                    <select name="MesHasta">
+                        @for (int m = 1; m <= 12; m++)
+                        {
+                            <option value="@m" selected="@((f.MesHasta ?? 12) == m)">@m.ToString("00")</option>
+                        }
+                    </select>
+                </label>
+                <label class="prediccion-field">
+                    <span>Año fin</span>
+                    <select name="AnioHasta" required>
+                        <option value="">Año</option>
+                        @foreach (var a in Model.AniosDisponibles)
+                        {
+                            <option value="@a" selected="@(a == f.AnioHasta)">@a</option>
+                        }
+                    </select>
+                </label>
+            </div>
+
+            <button class="sivcr-button sivcr-button--primary prediccion-submit" type="submit">Estimar riesgo</button>
+            <p class="prediccion-hint">
+                Mínimo @PrediccionRiesgoViewModel.MinimoEvidenciaValida siniestros con severidad válida.
+                Umbrales: &lt;10% Bajo · 10%–&lt;25% Medio · &ge;25% Alto.
+            </p>
+        </form>
+
+        <!-- ============ Resultados RF-7 ============ -->
+        <div class="prediccion-results" aria-live="polite">
+            @switch (Model.Estado)
+            {
+                case EstadoPrediccion.Resultado:
+                    <section class="dashboard-card prediccion-estimacion" aria-labelledby="prediccion-prob-title">
+                        <header class="prediccion-estimacion__header">
+                            <h2 id="prediccion-prob-title" class="prediccion-card-title">Resultado de estimación</h2>
+                            <span class="prediccion-disclaimer">Período: @Model.PeriodoTexto</span>
+                        </header>
+                        <div class="prediccion-estimacion__body">
+                            <figure class="prediccion-gauge prediccion-gauge--@nivelCss" role="img"
+                                    aria-label="Porcentaje de alta severidad: @Pct(Model.Porcentaje)">
+                                <svg viewBox="0 0 120 68" focusable="false" aria-hidden="true">
+                                    <path class="prediccion-gauge__track" d="M10 60 A50 50 0 0 1 110 60" pathLength="100" />
+                                    <path class="prediccion-gauge__value" d="M10 60 A50 50 0 0 1 110 60" pathLength="100"
+                                          stroke-dasharray="@gauge.ToString("0.##", CultureInfo.InvariantCulture) 100" />
+                                </svg>
+                                <strong class="prediccion-gauge__number">@Pct(Model.Porcentaje)</strong>
+                                <span class="prediccion-gauge__min" aria-hidden="true">0 %</span>
+                                <span class="prediccion-gauge__max" aria-hidden="true">100 %</span>
+                            </figure>
+
+                            <div class="prediccion-nivel">
+                                <p class="prediccion-nivel__title prediccion-text--@nivelCss">Nivel @Model.NivelEtiqueta</p>
+                                <p class="prediccion-nivel__context">@Model.Explicacion</p>
+                                <p class="prediccion-hint">
+                                    <strong>Cálculo:</strong> @Model.FormulaTexto
+                                    · <strong>Numerador (alta severidad):</strong> @Model.Numerador
+                                    · <strong>Denominador (severidad válida):</strong> @Model.Denominador
+                                </p>
+                                <div class="prediccion-scale" aria-hidden="true">
+                                    <span class="prediccion-scale__seg prediccion-scale__seg--bajo"></span>
+                                    <span class="prediccion-scale__seg prediccion-scale__seg--medio"></span>
+                                    <span class="prediccion-scale__seg prediccion-scale__seg--alto"></span>
+                                </div>
+                                <div class="prediccion-scale-labels">
+                                    <span>Bajo · &lt;10%</span><span>Medio · 10%–&lt;25%</span><span>Alto · &ge;25%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                    break;
+
+                case EstadoPrediccion.EvidenciaInsuficiente:
+                    <div class="prediccion-alert prediccion-alert--warning" role="alert">
+                        <div>
+                            <strong>Evidencia insuficiente</strong>
+                            <p>@Model.Explicacion</p>
+                            <p class="prediccion-hint">
+                                Numerador: @Model.Numerador · Denominador: @Model.Denominador · Período: @Model.PeriodoTexto
+                            </p>
+                        </div>
+                    </div>
+                    break;
+
+                default:
+                    <section class="dashboard-card prediccion-empty">
+                        <p>Seleccione ubicación/condiciones y un período, y presione <strong>Estimar riesgo</strong> para ver la estimación.</p>
+                    </section>
+                    break;
+            }
+
+            @if (Model.Estado != EstadoPrediccion.Inicial && Model.Condiciones.Count > 0)
+            {
+                <section class="dashboard-card prediccion-condiciones" aria-labelledby="prediccion-cond-title">
+                    <h2 id="prediccion-cond-title" class="prediccion-card-title">Filtros y período aplicados</h2>
+                    <div class="prediccion-condiciones__grid">
+                        @foreach (var c in Model.Condiciones)
+                        {
+                            <article class="prediccion-condicion @(c.SinDato ? "prediccion-condicion--sin-dato" : "")">
+                                <span class="prediccion-condicion__label">@c.Etiqueta</span>
+                                <strong class="prediccion-condicion__value">@c.Valor</strong>
+                                <span class="prediccion-condicion__detail">@c.Detalle</span>
+                            </article>
+                        }
+                    </div>
+                </section>
+            }
+
+            @if (Model.Estado != EstadoPrediccion.Inicial && Model.RiesgoPorFranja.Count > 0)
+            {
+                <section class="dashboard-card prediccion-franjas" aria-labelledby="prediccion-franjas-title">
+                    <header class="prediccion-franjas__header">
+                        <h2 id="prediccion-franjas-title" class="prediccion-card-title">Comparativa por franja horaria</h2>
+                        <span>Mismos filtros y período (@Model.PeriodoTexto)</span>
+                    </header>
+                    <ul class="prediccion-bars">
+                        @foreach (var b in Model.RiesgoPorFranja)
+                        {
+                            var n = b.Nivel.ToString().ToLowerInvariant();
+                            var actual = b.Franja == f.FranjaHoraria;
+                            var valorBarra = b.Porcentaje ?? 0m;
+                            var textoBarra = b.Porcentaje.HasValue ? Pct(b.Porcentaje) : "Insuf.";
+                            <li class="prediccion-bar @(actual ? "prediccion-bar--actual" : "")"
+                                aria-label="@b.Franja: @textoBarra (@b.Numerador de @b.Denominador)"
+                                aria-current="@(actual ? "true" : null)">
+                                <span class="prediccion-bar__value">@textoBarra</span>
+                                <span class="prediccion-bar__fill prediccion-bar__fill--@n"
+                                      style="--p:@valorBarra.ToString("0.##", CultureInfo.InvariantCulture)"></span>
+                                <span class="prediccion-bar__label">@b.Franja (@b.Numerador/@b.Denominador)</span>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+
+            @if (Model.Estado != EstadoPrediccion.Inicial)
+            {
+                <p class="prediccion-footnote">Los datos históricos en MongoDB no se modifican con esta consulta.</p>
+            }
+        </div>
+    </div>
+</section>
+
+<div id="prediccion-loading" class="dashboard-loading-overlay" hidden>
+    <div class="dashboard-loading-card" role="status" aria-live="polite">
+        <span class="dashboard-loading-spinner" aria-hidden="true"></span>
+        <strong>Calculando estimación…</strong>
+        <span>Consultando incidencias en MongoDB.</span>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/prediccion-riesgo.js" asp-append-version="true"></script>
+}

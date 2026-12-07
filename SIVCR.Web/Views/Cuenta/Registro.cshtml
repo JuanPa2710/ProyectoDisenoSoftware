@@ -1,0 +1,54 @@
+@model RegistroViewModel
+
+@{
+    ViewData["Title"] = "Crear cuenta";
+}
+
+<section class="dashboard" aria-labelledby="titulo-registro">
+    <header class="dashboard__heading">
+        <div>
+            <p class="dashboard__breadcrumb">Cuenta / Crear cuenta</p>
+            <h1 id="titulo-registro">Crear cuenta</h1>
+        </div>
+    </header>
+
+    <form asp-controller="Cuenta"
+          asp-action="Registro"
+          method="post"
+          class="dashboard-card dashboard-filters d-grid gap-3"
+          style="width: min(100%, 26rem)">
+
+        <p class="mb-0">Tu cuenta se creará con el rol de consultor público.</p>
+
+        <div asp-validation-summary="ModelOnly" role="alert"></div>
+
+        <div>
+            <label asp-for="NombreUsuario" class="form-label"></label>
+            <input asp-for="NombreUsuario" class="form-control"
+                   autocomplete="username" minlength="3" maxlength="40" required />
+            <span asp-validation-for="NombreUsuario"></span>
+        </div>
+
+        <div>
+            <label asp-for="Clave" class="form-label"></label>
+            <input asp-for="Clave" type="password" class="form-control"
+                   autocomplete="new-password" minlength="12" maxlength="128"
+                   aria-describedby="ayuda-clave" required />
+            <small id="ayuda-clave">Usá al menos 12 caracteres.</small>
+            <span asp-validation-for="Clave"></span>
+        </div>
+
+        <div>
+            <label asp-for="ConfirmarClave" class="form-label"></label>
+            <input asp-for="ConfirmarClave" type="password" class="form-control"
+                   autocomplete="new-password" required />
+            <span asp-validation-for="ConfirmarClave"></span>
+        </div>
+
+        <button type="submit" class="sivcr-button sivcr-button--primary">
+            Crear cuenta
+        </button>
+
+        <a asp-controller="Cuenta" asp-action="Login">Volver al inicio de sesión</a>
+    </form>
+</section>

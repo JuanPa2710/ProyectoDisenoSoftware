@@ -1,0 +1,162 @@
+@model AdministracionUsuariosViewModel
+
+@{
+    ViewData["Title"] = "Administración de usuarios";
+    var esPreview = ViewData["EsPreview"] is true; //Eliminar luego
+
+    var roles = new[]
+    {
+        RolesUsuario.ConsultorPublico,
+        RolesUsuario.AnalistaTransito,
+        RolesUsuario.Administrador
+    };
+}
+
+<section class="explorador usuarios" aria-labelledby="titulo-usuarios">
+    <header class="explorador_encabezado">
+        <div>
+            <p class="explorador_breadcrumb">Inicio / Administración de usuarios</p>
+            <h1 id="titulo-usuarios">Administración de usuarios</h1>
+        </div>
+    </header>
+
+    <section class="explorador_panel" aria-label="Cuentas de usuario">
+        <div class="explorador_herramientas usuarios_resumen">
+            <span>
+                <strong>@Model.Cuentas.Count</strong>
+                @(Model.Cuentas.Count == 1 ? "cuenta registrada" : "cuentas registradas")
+            </span>
+            @if (Model.Cuentas.Count > 0)
+{
+    <input type="search"
+           id="buscar-usuario"
+           class="usuarios_busqueda"
+           aria-label="Buscar por nombre de usuario"
+           placeholder="Buscar por usuario…"
+           autocomplete="off" />
+}
+            @if (esPreview)
+            {
+                <small>Vista previa con cuentas ficticias</small>
+            }
+        </div>
+
+        @if (TempData["MensajeUsuarios"] is string mensaje)
+        {
+            <p class="usuarios_mensaje" role="status">@mensaje</p>
+        }
+
+        @if (Model.Cuentas.Count == 0)
+        {
+            <div class="explorador_estado">No hay cuentas registradas.</div>
+        }
+        else
+        {
+            <div class="explorador_tabla_contenedor">
+                <table class="explorador_tabla usuarios_tabla"
+                       aria-label="Usuarios y roles">
+                    <thead>
+                        <tr>
+                            <th scope="col">Usuario</th>
+                            <th scope="col">Rol actual</th>
+                            <th scope="col">Cambiar rol</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var cuenta in Model.Cuentas)
+                        {
+                            var esMiCuenta = cuenta.Id == Model.MiId;
+                            var esOtroAdmin = cuenta.Rol == RolesUsuario.Administrador
+                                && !esMiCuenta;
+
+                           <tr data-usuario="@cuenta.NombreUsuario">
+                                <td>
+                                    @cuenta.NombreUsuario
+                                    @if (esMiCuenta)
+                                    {
+                                        <small class="usuarios_nota">(tu cuenta)</small>
+                                    }
+                                </td>
+                                <td>@RolesUsuario.NombreVisible(cuenta.Rol)</td>
+                                <td>
+                                    @if (esOtroAdmin)
+                                    {
+                                        <small class="usuarios_nota">
+                                            Solo esta persona puede cambiar su propio rol.
+                                        </small>
+                                    }
+                                    else
+                                    {
+                                        <form asp-controller="Usuarios"
+                                              asp-action="CambiarRol"
+                                              method="post"
+                                              class="usuarios_formulario">
+                                            <input type="hidden" name="idDestino"
+                                                   value="@cuenta.Id" />
+                                            <input type="hidden" name="versionEsperada"
+                                                   value="@cuenta.VersionSesion" />
+
+                                            <select name="nuevoRol"
+                                                    aria-label="Nuevo rol de @cuenta.NombreUsuario">
+                                                @foreach (var rol in roles)
+                                                {
+                                                    <option value="@rol" selected="@(rol == cuenta.Rol)">
+                                                        @RolesUsuario.NombreVisible(rol)
+                                                    </option>
+                                                }
+                                            </select>
+
+                                            <button type="submit"
+                                                    class="sivcr-button sivcr-button--primary"
+                                                    disabled="@esPreview">
+                                                Guardar
+                                            </button>
+                                        </form>
+
+                                        @if (esMiCuenta)
+                                        {
+                                            <small class="usuarios_nota usuarios_aviso">
+                                                Si cambiás tu rol, se cerrará tu sesión.
+                                            </small>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        <tr id="usuarios-sin-coincidencias" hidden>
+    <td colspan="3">No se encontraron usuarios con ese nombre.</td>
+</tr>
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</section>
+@section Scripts {
+    <script>
+        const buscador = document.getElementById("buscar-usuario");
+
+        if (buscador) {
+            const filas = document.querySelectorAll(".usuarios_tabla tr[data-usuario]");
+            const sinCoincidencias = document.getElementById("usuarios-sin-coincidencias");
+
+            function filtrarUsuarios() {
+                const texto = buscador.value.trim().toLocaleLowerCase("es");
+                let visibles = 0;
+
+                for (const fila of filas) {
+                    const nombre = fila.dataset.usuario.toLocaleLowerCase("es");
+                    const coincide = nombre.includes(texto);
+
+                    fila.hidden = !coincide;
+                    if (coincide) visibles++;
+                }
+
+                sinCoincidencias.hidden = visibles > 0;
+            }
+
+            buscador.addEventListener("input", filtrarUsuarios);
+            filtrarUsuarios();
+        }
+    </script>
+}
