@@ -1,6 +1,10 @@
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var esAdmin = User.IsInRole(RolesUsuario.Administrador);
+    var puedeAnalizar = esAdmin || User.IsInRole(RolesUsuario.AnalistaTransito);
+    var puedeConsultar = puedeAnalizar || User.IsInRole(RolesUsuario.ConsultorPublico);
+    var isUsuariosController = currentController is "Usuarios" or "UsuariosPreview";
     var isHomeController = string.Equals(currentController, "Home", StringComparison.OrdinalIgnoreCase);
     var isExploradorController = string.Equals(
         currentController,
@@ -40,7 +44,7 @@
               href="~/css/cargas.css"
               asp-append-version="true" />
     }
-    @if (isExploradorController)
+    @if (isExploradorController || isUsuariosController)
     {
         <link rel="stylesheet"
               href="~/css/explorador.css"
@@ -81,14 +85,30 @@
                     <path d="M8 17h4" />
                 </svg>
             </button>
-            <span class="sivcr-avatar" aria-hidden="true">AT</span>
-            <span class="sivcr-userbar__name">Analista de Tránsito</span>
+            @if (User.Identity?.IsAuthenticated == true)
+{
+    <span class="sivcr-userbar__name">@User.Identity.Name</span>
+
+    <form asp-controller="Cuenta" asp-action="Salir" method="post">
+        <button class="sivcr-button sivcr-button--secondary" type="submit">
+            Salir
+        </button>
+    </form>
+}
+else
+{
+    <a asp-controller="Cuenta"
+       asp-action="Login"
+       class="sivcr-userbar__name">
+        Iniciar sesión
+    </a>
+}
         </div>
     </header>
 
     <div class="sivcr-body">
         <aside class="sivcr-sidebar" aria-label="Navegación principal">
-            <div class="sivcr-sidebar__section-title">Análisis</div>
+           @if (puedeConsultar) { <div class="sivcr-sidebar__section-title">Análisis</div>
 
             <a class="sivcr-nav-item @(isHomeController && string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase) ? "sivcr-nav-item--active" : "")" asp-controller="Home" asp-action="Index">
                 <svg class="sivcr-nav-item__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
@@ -114,7 +134,7 @@
                     <path d="M5 3h10v14l-5-3-5 3V3Z" />
                 </svg>
                 <span>Filtros guardados</span>
-            </a>
+            </a>}@if (puedeAnalizar) {
             <a class="sivcr-nav-item @(isPrediccionController ? "sivcr-nav-item--active" : "")"
                asp-controller="PrediccionRiesgo"
                asp-action="Index"
@@ -134,8 +154,8 @@
                     <path d="M13.5 4H17v3.5" />
                 </svg>
                 <span>Puntos calientes</span>
-            </a>
-
+            </a>}
+@if (esAdmin) {
             <div class="sivcr-sidebar__section-title sivcr-sidebar__section-title--spaced">Administración</div>
 
             <a class="sivcr-nav-item @(isCargasController ? "sivcr-nav-item--active" : "")"
@@ -147,6 +167,20 @@
                 </svg>
                 <span>Carga de datos</span>
             </a>
+                <a class="sivcr-nav-item @(isUsuariosController ? "sivcr-nav-item--active" : "")"
+       asp-controller="Usuarios"
+       asp-action="Index"
+       aria-current="@(isUsuariosController ? "page" : null)">
+        <svg class="sivcr-nav-item__icon"
+             viewBox="0 0 20 20"
+             aria-hidden="true"
+             focusable="false">
+            <circle cx="8" cy="6" r="2.5" />
+            <path d="M3 16v-1a5 5 0 0 1 10 0v1M14 4a2.5 2.5 0 0 1 0 5M15 11a4 4 0 0 1 3 4v1" />
+        </svg>
+        <span>Administrar usuarios</span>
+    </a>
+}
         </aside>
 
         <main class="sivcr-main" role="main">

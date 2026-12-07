@@ -1,7 +1,9 @@
 using MongoDB.Bson;
 using MongoDB.Driver;
 using SIVCR.Web.Services;
-
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -64,19 +66,80 @@ if (cargarDatos) {
     );
 }
 
-builder.Services.AddHttpClient("CargaDatosApi", client =>
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddHttpClient("CargaDatosApi", (servicios, client) =>
 {
     var direccion = builder.Configuration["CargaDatosApi:BaseUrl"]
         ?? throw new InvalidOperationException(
-            "Falta configurar la dirección de la API de cargas."
-        );
+            "Falta configurar la dirección de la API de cargas.");
 
     client.BaseAddress = new Uri(direccion);
     client.Timeout = TimeSpan.FromMinutes(11);
+
+    var contexto = servicios.GetRequiredService<IHttpContextAccessor>().HttpContext;
+
+    if (contexto is not null &&
+        contexto.Request.Cookies.TryGetValue("SIVCR.Auth", out var ticket))
+    {
+        client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", ticket);
+    }
+})
+.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    UseCookies = false,
+    AllowAutoRedirect = false
 });
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<UsuariosService>();
+builder.Services.AddScoped<AutorizacionUsuarios>();
+builder.Services.AddScoped<UsuariosFacade>();
+
+builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(opciones =>
+    {
+        opciones.Cookie.Name = "SIVCR.Auth";
+        opciones.Cookie.HttpOnly = true;
+
+        opciones.LoginPath = "/Cuenta/Login";
+        opciones.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+
+        opciones.Events.OnRedirectToAccessDenied = contexto =>
+        {
+            contexto.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        };
+
+        opciones.Events.OnValidatePrincipal = async contexto =>
+        {
+            var autorizacion = contexto.HttpContext.RequestServices
+                .GetRequiredService<AutorizacionUsuarios>();
+
+            var cuenta = contexto.Principal is null
+                ? null
+                : await autorizacion.ObtenerCuentaVigenteAsync(
+                    contexto.Principal,
+                    contexto.HttpContext.RequestAborted);
+
+            if (cuenta is null)
+            {
+                contexto.RejectPrincipal();
+                await contexto.HttpContext.SignOutAsync(
+                    CookieAuthenticationDefaults.AuthenticationScheme);
+            }
+        };
+    });
+builder.Services.AddAuthorization(opciones =>
+{
+    opciones.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
+
 builder.Services.AddScoped<SIVCR.Web.Services.ConsultaHotspots>();
 
 // Conserva los filtros del dashboard al cambiar de pantalla.
@@ -99,6 +162,12 @@ builder.Services.AddScoped<IPrediccionRiesgoServicio>(sp =>
 
 var app = builder.Build();
 
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders =
+        Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto
+});
+
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment()) {
     app.UseExceptionHandler("/Home/Error");
@@ -110,9 +179,10 @@ if (!app.Environment.IsDevelopment()) {
 app.UseRouting();
 app.UseSession();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapStaticAssets();
+app.MapStaticAssets().AllowAnonymous();
 
 app.MapControllerRoute(
     name: "default",

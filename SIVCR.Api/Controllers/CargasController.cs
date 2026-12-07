@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using SIVCR.Api.Services;
 
 namespace SIVCR.Api.Controllers;
-
+[RequiereAdministradorCarga]
 [ApiController]
 [Route("api/cargas")]
 public sealed class CargasController : ControllerBase

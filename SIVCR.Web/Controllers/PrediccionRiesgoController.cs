@@ -1,9 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
 using SIVCR.Web.Models;
 using SIVCR.Web.Services;
+using Microsoft.AspNetCore.Authorization;
+
 
 namespace SIVCR.Web.Controllers;
 
+[Authorize(Roles = RolesUsuario.RolesAnalitica)]
 public class PrediccionRiesgoController : Controller
 {
     private readonly IPrediccionRiesgoServicio _servicio;

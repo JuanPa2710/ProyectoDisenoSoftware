@@ -1,9 +1,11 @@
 using System.Text.Json;
 using SIVCR.Web.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace SIVCR.Web.Controllers;
 
+[Authorize(Roles = RolesUsuario.Administrador)]
 public sealed partial class CargasController : Controller
 {
     private readonly IHttpClientFactory _clientes;

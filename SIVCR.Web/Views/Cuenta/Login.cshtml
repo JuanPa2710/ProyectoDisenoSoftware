@@ -1,0 +1,50 @@
+@model LoginViewModel
+
+@{
+    ViewData["Title"] = "Iniciar sesión";
+}
+
+<section class="dashboard" aria-labelledby="titulo-login">
+    <header class="dashboard__heading">
+        <div>
+            <p class="dashboard__breadcrumb">Cuenta / Iniciar sesión</p>
+            <h1 id="titulo-login">Iniciar sesión</h1>
+        </div>
+    </header>
+
+    <form asp-controller="Cuenta"
+          asp-action="Login"
+          method="post"
+          class="dashboard-card dashboard-filters d-grid gap-3"
+          style="width: min(100%, 26rem)">
+
+        <input asp-for="ReturnUrl" type="hidden" />
+
+        @if (TempData["AvisoLogin"] is string aviso)
+        {
+            <p role="status" class="mb-0">@aviso</p>
+        }
+
+        <div asp-validation-summary="ModelOnly" role="alert"></div>
+
+        <div>
+            <label asp-for="NombreUsuario" class="form-label"></label>
+            <input asp-for="NombreUsuario" class="form-control"
+                   autocomplete="username" required />
+            <span asp-validation-for="NombreUsuario"></span>
+        </div>
+
+        <div>
+            <label asp-for="Clave" class="form-label"></label>
+            <input asp-for="Clave" type="password" class="form-control"
+                   autocomplete="current-password" required />
+            <span asp-validation-for="Clave"></span>
+        </div>
+
+        <button type="submit" class="sivcr-button sivcr-button--primary">
+            Entrar
+        </button>
+
+        <a asp-controller="Cuenta" asp-action="Registro">Crear una cuenta</a>
+    </form>
+</section>

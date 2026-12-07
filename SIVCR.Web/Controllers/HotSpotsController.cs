@@ -3,9 +3,11 @@ using MongoDB.Driver;
 using SIVCR.Web.Models;
 using SIVCR.Web.Services;
 using SIVCR.Web.Services.Hotspots;
+using Microsoft.AspNetCore.Authorization;
+
 
 namespace SIVCR.Web.Controllers;
-
+[Authorize(Roles = RolesUsuario.RolesAnalitica)]
 public sealed class HotSpotsController : Controller {
     private readonly ConsultaHotspots _consulta;
     private readonly ILogger<HotSpotsController> _logger;
