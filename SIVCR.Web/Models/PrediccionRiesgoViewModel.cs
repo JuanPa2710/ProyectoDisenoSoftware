@@ -2,84 +2,109 @@ using System.ComponentModel.DataAnnotations;
 
 namespace SIVCR.Web.Models;
 
-public enum NivelRiesgo { Bajo, Medio, Alto }
+public enum NivelRiesgo
+{
+    EvidenciaInsuficiente,
+    Bajo,
+    Medio,
+    Alto
+}
 
 public enum EstadoPrediccion
 {
-    /// <summary>Aún no se ha solicitado ninguna estimación.</summary>
     Inicial,
-    /// <summary>Flujo principal: estimación generada.</summary>
     Resultado,
-    /// <summary>Flujo alternativo 2: tramo sin datos históricos suficientes.</summary>
-    FueraDeCobertura,
-    /// <summary>Excepción 1: falta una fuente vigente (p. ej. estado de calzada).</summary>
-    DatosInsuficientes
+    EvidenciaInsuficiente
 }
 
 public class PrediccionFiltros
 {
-    [Required(ErrorMessage = "Seleccione una provincia.")]
+    // Ubicación / tramo (opcionales o requeridos según prefieras)
     public string? Provincia { get; set; }
-
-    [Required(ErrorMessage = "Seleccione una ruta nacional.")]
     public string? Ruta { get; set; }
+    public double? KmDesde { get; set; }
+    public double? KmHasta { get; set; }
 
-    [Required(ErrorMessage = "Seleccione el km inicial.")]
-    public int? KmDesde { get; set; }
-
-    [Required(ErrorMessage = "Seleccione el km final.")]
-    public int? KmHasta { get; set; }
-
-    [Required(ErrorMessage = "Seleccione una fecha.")]
-    [DataType(DataType.Date)]
-    public DateTime? Fecha { get; set; }
+    // Condiciones RF-7
+    [Required(ErrorMessage = "Seleccione una condición climática.")]
+    public string? Clima { get; set; }
 
     [Required(ErrorMessage = "Seleccione una franja horaria.")]
-    public string? Franja { get; set; } = "Noche";
+    public string? FranjaHoraria { get; set; }
+
+    [Required(ErrorMessage = "Seleccione el estado de la calzada.")]
+    public string? EstadoCalzada { get; set; }
+
+    // Período RF-7
+    [Required(ErrorMessage = "Seleccione el año de inicio.")]
+    public int? AnioDesde { get; set; }
+
+    [Range(1, 12)]
+    public int? MesDesde { get; set; } = 1;
+
+    [Required(ErrorMessage = "Seleccione el año de fin.")]
+    public int? AnioHasta { get; set; }
+
+    [Range(1, 12)]
+    public int? MesHasta { get; set; } = 12;
 }
 
-/// <summary>Tarjeta de "Condiciones utilizadas" (clima, franja, calzada).</summary>
 public record CondicionPrediccion(string Etiqueta, string Valor, string Detalle, bool SinDato = false);
 
-/// <summary>Barra del gráfico "Riesgo por franja horaria en este tramo".</summary>
-public record RiesgoFranja(string Franja, decimal Probabilidad);
+public record RiesgoFranja(string Franja, decimal? Porcentaje, int Numerador, int Denominador, NivelRiesgo Nivel);
+
+public record RutaOpcion(string Codigo, string Nombre);
 
 public class PrediccionRiesgoViewModel
 {
-    public static readonly string[] Franjas = { "Madrugada", "Mañana", "Tarde", "Noche" };
-
-    public static readonly Dictionary<string, string> RangosFranja = new()
-    {
-        ["Madrugada"] = "00:00–05:59",
-        ["Mañana"] = "06:00–11:59",
-        ["Tarde"] = "12:00–17:59",
-        ["Noche"] = "18:00–23:59"
-    };
-
-    // Umbrales propuestos (por validar con el modelo): Bajo 0–30, Medio 30–60, Alto 60–100.
-    public const decimal UmbralMedio = 30m;
-    public const decimal UmbralAlto = 60m;
+    public const int MinimoEvidenciaValida = 30;
+    public const decimal UmbralMedio = 10m;
+    public const decimal UmbralAlto = 25m;
 
     public PrediccionFiltros Filtros { get; set; } = new();
-    public IReadOnlyList<string> Provincias { get; set; } = Array.Empty<string>();
     public EstadoPrediccion Estado { get; set; } = EstadoPrediccion.Inicial;
 
-    // Resultado
-    public decimal Probabilidad { get; set; }
-    public IReadOnlyList<CondicionPrediccion> Condiciones { get; set; } = Array.Empty<CondicionPrediccion>();
-    public IReadOnlyList<RiesgoFranja> RiesgoPorFranja { get; set; } = Array.Empty<RiesgoFranja>();
-
-    // Mensajes de los estados alternativos
-    public string? Mensaje { get; set; }
-
-    // Metadatos del modelo
-    public string? ModeloVersion { get; set; }
-    public string? ModeloEntrenado { get; set; }
+    // Catálogos desde MongoDB
+    public IReadOnlyList<string> Provincias { get; set; } = Array.Empty<string>();
+    public IReadOnlyList<RutaOpcion> RutasDisponibles { get; set; } = Array.Empty<RutaOpcion>();
+    public IReadOnlyList<double> KilometrosDisponibles { get; set; } = Array.Empty<double>();
+    public IReadOnlyList<string> ClimasDisponibles { get; set; } = Array.Empty<string>();
+    public IReadOnlyList<string> FranjasDisponibles { get; set; } = Array.Empty<string>();
+    public IReadOnlyList<string> CalzadasDisponibles { get; set; } = Array.Empty<string>();
+    public IReadOnlyList<int> AniosDisponibles { get; set; } = Array.Empty<int>();
 
     public string? NombreRuta { get; set; }
 
-    public NivelRiesgo Nivel => NivelDe(Probabilidad);
+    // Resultado explicativo RF-7
+    public NivelRiesgo Nivel { get; set; } = NivelRiesgo.EvidenciaInsuficiente;
+    public int Numerador { get; set; }
+    public int Denominador { get; set; }
+    public decimal? Porcentaje { get; set; }
+    public string PeriodoTexto { get; set; } = string.Empty;
+    public string FormulaTexto { get; set; } = string.Empty;
+    public string Explicacion { get; set; } = string.Empty;
 
-    public static NivelRiesgo NivelDe(decimal p) =>
-        p >= UmbralAlto ? NivelRiesgo.Alto : p >= UmbralMedio ? NivelRiesgo.Medio : NivelRiesgo.Bajo;
+    public IReadOnlyList<CondicionPrediccion> Condiciones { get; set; } = Array.Empty<CondicionPrediccion>();
+    public IReadOnlyList<RiesgoFranja> RiesgoPorFranja { get; set; } = Array.Empty<RiesgoFranja>();
+
+    public string NivelEtiqueta => Nivel switch
+    {
+        NivelRiesgo.Bajo => "Bajo",
+        NivelRiesgo.Medio => "Medio",
+        NivelRiesgo.Alto => "Alto",
+        _ => "Evidencia insuficiente"
+    };
+
+    public static NivelRiesgo Clasificar(int numerador, int denominador)
+    {
+        if (denominador < MinimoEvidenciaValida)
+            return NivelRiesgo.EvidenciaInsuficiente;
+
+        var porcentaje = (decimal)numerador * 100m / denominador;
+        return porcentaje >= UmbralAlto
+            ? NivelRiesgo.Alto
+            : porcentaje >= UmbralMedio
+                ? NivelRiesgo.Medio
+                : NivelRiesgo.Bajo;
+    }
 }

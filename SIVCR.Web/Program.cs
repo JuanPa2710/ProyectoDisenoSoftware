@@ -1,3 +1,4 @@
+using MongoDB.Bson;
 using MongoDB.Driver;
 using SIVCR.Web.Services;
 
@@ -8,9 +9,6 @@ var cargarDatos = builder.Configuration.GetValue<bool>(
     "Explorador:CargarDatos"
 );
 
-
-
-builder.Services.AddScoped<IPrediccionRiesgoServicio, PrediccionRiesgoServicioDemo>();
 
 // coneccion a Mongo
 // crea el cliente
@@ -88,6 +86,15 @@ builder.Services.AddSession(opciones =>
     opciones.IdleTimeout = TimeSpan.FromHours(2);
     opciones.Cookie.HttpOnly = true;
     opciones.Cookie.IsEssential = true;
+});
+
+builder.Services.AddScoped<IPrediccionRiesgoServicio>(sp =>
+{
+    var mongoClient = sp.GetRequiredService<MongoClient>();
+    var config = sp.GetRequiredService<IConfiguration>();
+    var dbName = config["MongoDB:DatabaseName"] ?? config["MongoDB:Database"] ?? "sivcr";
+    var database = mongoClient.GetDatabase(dbName);
+    return new PrediccionRiesgoServicio(database, config);
 });
 
 var app = builder.Build();

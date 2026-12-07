@@ -2,17 +2,17 @@ using SIVCR.Web.Models;
 
 namespace SIVCR.Web.Services;
 
-public record RutaOpcion(string Codigo, string Nombre);
+public record CatalogosRiesgo(
+    IReadOnlyList<string> Provincias,
+    IReadOnlyList<string> Climas,
+    IReadOnlyList<string> Franjas,
+    IReadOnlyList<string> Calzadas,
+    IReadOnlyList<int> Anios);
 
 public interface IPrediccionRiesgoServicio
 {
-    IReadOnlyList<string> ObtenerProvincias();
-    IReadOnlyList<RutaOpcion> ObtenerRutas(string provincia);
-    IReadOnlyList<int> ObtenerKilometros(string ruta);
-
-    /// <summary>
-    /// Genera la estimación. Debe devolver el ViewModel con Estado = Resultado,
-    /// FueraDeCobertura o DatosInsuficientes. No debe modificar datos históricos ni el modelo.
-    /// </summary>
+    Task<CatalogosRiesgo> ObtenerCatalogosAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<RutaOpcion>> ObtenerRutasAsync(string provincia, CancellationToken ct = default);
+    Task<IReadOnlyList<double>> ObtenerKilometrosAsync(string? provincia, string ruta, CancellationToken ct = default);
     Task<PrediccionRiesgoViewModel> EstimarAsync(PrediccionFiltros filtros, CancellationToken ct = default);
 }
